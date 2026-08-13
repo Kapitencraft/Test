@@ -3,6 +3,7 @@ package net.kapitencraft.scripted.lang.compiler.bytecode;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.kapitencraft.lang.compiler.annotation.AnnotationManager;
+import net.kapitencraft.lang.compiler.annotation.ProcessingEnvironment;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.*;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.DoubleConstantInstruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.FloatConstantInstruction;
