@@ -51,6 +51,16 @@ tasks.register('classLoader', JavaExec) {
     args = []
 }
 
+tasks.register('testNetwork', JavaExec) {
+    mainClass = 'net.kapitencraft.NetworkTest'
+
+    classpath = sourceSets.main.runtimeClasspath
+
+    systemProperty("curseforgeAuth", getProperty("curseforgeAuth"))
+    systemProperty("dcWebhook", getProperty("dcWebhook"))
+    args = []
+}
+
 tasks.register('compile', JavaExec) {
     mainClass = 'net.kapitencraft.scripted.lang.compiler.Compiler'
 
