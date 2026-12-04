@@ -1,4 +1,4 @@
-package net.kapitencraft.lang.compiler.annotation;
+package net.kapitencraft.scripted.lang.compiler.annotation;
 
 import java.util.Map;
 
@@ -22,7 +22,7 @@ public class AnnotationMirror {
      * @param name the name of the annotation method
      * @return the value of named field. will always return a value for
      */
-    public Object getValue(String name) {
-        return this.entries.get(name);
+    public <T> T getValue(String name) {
+        return (T) this.entries.get(name);
     }
 }

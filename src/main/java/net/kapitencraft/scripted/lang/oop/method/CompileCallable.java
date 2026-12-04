@@ -19,24 +19,9 @@ import net.kapitencraft.tool.Pair;
 import java.util.Arrays;
 import java.util.List;
 
-public class CompileCallable implements ScriptedCallable {
-    private final ClassReference retType;
-    private final List<Pair<ClassReference, String>> params;
-    private final ClassReference[] thrown;
-    private final List<Stmt> body;
-    private final int modifiers;
-    private final Annotation[] annotations;
-    private final ClassReference declaring;
-
-    public CompileCallable(ClassReference retType, List<Pair<ClassReference, String>> params, ClassReference[] thrown, List<Stmt> body, int modifiers, Annotation[] annotations, ClassReference declaring) {
-        this.retType = retType;
-        this.params = params;
-        this.thrown = thrown;
-        this.body = body;
-        this.modifiers = modifiers;
-        this.annotations = annotations;
-        this.declaring = declaring;
-    }
+public record CompileCallable(ClassReference retType, List<Pair<ClassReference, String>> params,
+                              ClassReference[] thrown, List<Stmt> body, int modifiers, Annotation[] annotations,
+                              ClassReference declaring) implements ScriptedCallable {
 
     public JsonObject save(CacheBuilder builder) {
         JsonObject object = new JsonObject();
@@ -109,18 +94,8 @@ public class CompileCallable implements ScriptedCallable {
     }
 
     @Override
-    public ClassReference retType() {
-        return retType;
-    }
-
-    @Override
     public ClassReference[] argTypes() {
         return params.stream().map(Pair::first).toArray(ClassReference[]::new);
-    }
-
-    @Override
-    public ClassReference[] thrown() {
-        return thrown;
     }
 
     public void optimize() {

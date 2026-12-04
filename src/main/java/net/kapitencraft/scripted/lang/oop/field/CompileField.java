@@ -2,35 +2,19 @@ package net.kapitencraft.scripted.lang.oop.field;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
-import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
 import net.kapitencraft.scripted.lang.compiler.Compiler;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
 import net.kapitencraft.scripted.lang.compiler.analyser.SemanticAnalyser;
+import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
+import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.holder.ast.Expr;
+import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
-import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 
-public class CompileField implements ScriptedField {
-    private final Token name;
-    private final Expr init;
-    private final ClassReference type;
-    private final int modifiers;
-    private final Annotation[] annotations;
-
-    public CompileField(Token name, Expr init, ClassReference type, int modifiers, Annotation[] annotations) {
-        this.name = name;
-        this.init = init;
-        this.type = type;
-        this.modifiers = modifiers;
-        this.annotations = annotations;
-    }
-
-    @Override
-    public ClassReference type() {
-        return type;
-    }
+public record CompileField(Token name, Expr init, ClassReference type, int modifiers,
+                           Annotation[] annotations
+) implements ScriptedField {
 
     public JsonElement cache(CacheBuilder cacheBuilder) {
         JsonObject object = new JsonObject();
@@ -57,22 +41,5 @@ public class CompileField implements ScriptedField {
     @Override
     public boolean isStatic() {
         return Modifiers.isStatic(this.modifiers);
-    }
-
-    @Override
-    public int modifiers() {
-        return modifiers;
-    }
-
-    public ClassReference getType() {
-        return type;
-    }
-
-    public Token getName() {
-        return name;
-    }
-
-    public Expr getInit() {
-        return init;
     }
 }

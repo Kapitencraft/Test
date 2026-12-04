@@ -4,14 +4,16 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.kapitencraft.lang.compiler.annotation.AnnotationMirror;
-import net.kapitencraft.lang.compiler.annotation.AnnotationMirror;
+import net.kapitencraft.scripted.lang.compiler.annotation.AnnotationMirror;
+import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.holder.ast.Expr;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
-import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.tool.GsonHelper;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 
 public class Annotation {

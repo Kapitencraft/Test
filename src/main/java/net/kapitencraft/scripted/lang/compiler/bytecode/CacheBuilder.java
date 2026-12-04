@@ -2,10 +2,7 @@ package net.kapitencraft.scripted.lang.compiler.bytecode;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.kapitencraft.lang.compiler.annotation.AnnotationManager;
-import net.kapitencraft.lang.compiler.annotation.ProcessingEnvironment;
-import net.kapitencraft.lang.compiler.annotation.AnnotationManager;
-import net.kapitencraft.lang.compiler.annotation.ProcessingEnvironment;
+import net.kapitencraft.scripted.lang.compiler.annotation.AnnotationManager;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.*;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.DoubleConstantInstruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.FloatConstantInstruction;
@@ -926,7 +923,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitWhileStmt(Stmt.While stmt) {
         retainExprResult = true;
         byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
-        int[] index = new int[] {0};
+        int[] index = new int[]{0};
         cacheLoop(() -> {
             index[0] = byteCodeBuilder.size();
             cache(stmt.condition);
@@ -952,7 +949,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitForStmt(Stmt.For stmt) {
         byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
         cache(stmt.init); //synthesize initializer
-        int[] incrementIdx = new int[] {0};
+        int[] incrementIdx = new int[]{0};
         cacheLoop(() -> cache(stmt.condition), () -> {
             cache(stmt.body); //synthesize loop body
             retainExprResult = false;
@@ -983,7 +980,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         byteCodeBuilder.addSimple(Opcode.I_0);//create iteration variable
         byteCodeBuilder.registerLocal(stmt.baseVar + 1, VarTypeManager.INTEGER.reference(), "$i");
         int baseVarIndex = stmt.baseVar;
-        int[] incrementIdx = new int[] {0};
+        int[] incrementIdx = new int[]{0};
 
         cacheLoop(() -> {
             //region condition
@@ -1019,7 +1016,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     private void cacheLoop(Runnable condition, Runnable body) {
-        int insertJumpIndex  = byteCodeBuilder.addJump();
+        int insertJumpIndex = byteCodeBuilder.addJump();
         int returnIP = byteCodeBuilder.size();
         loops.push(new Loop()); //push loop for continue & break entries
         body.run();
