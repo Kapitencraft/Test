@@ -21,6 +21,8 @@ import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.scripted.lang.holder.token.TokenType;
 import net.kapitencraft.scripted.lang.oop.clazz.CacheableClass;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
+import net.kapitencraft.scripted.lang.oop.field.CompileField;
+import net.kapitencraft.scripted.lang.oop.method.CompileCallable;
 import net.kapitencraft.tool.Pair;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -80,15 +82,31 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return loxClass.save(this);
     }
 
-    public JsonArray cacheAnnotations(Annotation[] annotations) {
+    public JsonArray cacheAnnotations(CompileField annotatable) {
         JsonArray array = new JsonArray();
-        for (Annotation instance : annotations) {
+        for (Annotation instance : annotatable.annotations()) {
             Annotation retention;
             if ((retention = VarTypeManager.directParseType(instance.getType()).get().getAnnotation(VarTypeManager.RETENTION)) != null) {
                 if (((NativeClassInstance) retention.getProperty("value")).getObject() == RetentionPolicy.SOURCE) {
                     continue;
                 }
-                AnnotationManager.process(instance);
+                AnnotationManager.process(instance, annotatable);
+                //TODO create annotation processor
+            }
+            array.add(instance.toJson());
+        }
+        return array;
+    }
+
+    public JsonArray cacheAnnotations(CompileCallable annotatable) {
+        JsonArray array = new JsonArray();
+        for (Annotation instance : annotatable.annotations()) {
+            Annotation retention;
+            if ((retention = VarTypeManager.directParseType(instance.getType()).get().getAnnotation(VarTypeManager.RETENTION)) != null) {
+                if (((NativeClassInstance) retention.getProperty("value")).getObject() == RetentionPolicy.SOURCE) {
+                    continue;
+                }
+                AnnotationManager.process(instance, annotatable);
                 //TODO create annotation processor
             }
             array.add(instance.toJson());
@@ -123,6 +141,10 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     public void reset() {
         this.byteCodeBuilder.reset();
+    }
+
+    public void cacheAnnotationsCallable(CompileCallable compileCallable) {
+
     }
 
     private record AssignOperators(Opcode get, Opcode assign) {

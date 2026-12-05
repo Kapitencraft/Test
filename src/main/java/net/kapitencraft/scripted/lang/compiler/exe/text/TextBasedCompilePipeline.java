@@ -25,6 +25,7 @@ public abstract class TextBasedCompilePipeline implements CompilePipeline<TextBa
             CompileStage.SYNTAX_ANALYSIS, Source::analyseSyntax,
             CompileStage.SEMANTIC_ANALYSIS, Source::analyseSemantics,
             CompileStage.FINALIZE_LOAD, Source::finalizeLoad,
+            CompileStage.PROCESS_ANNOTATIONS, Source::processAnnotations,
             CompileStage.OPTIMIZE, Source::optimize,
             CompileStage.CACHE, Source::cache
     ));
@@ -64,7 +65,7 @@ public abstract class TextBasedCompilePipeline implements CompilePipeline<TextBa
             return TextBasedCompilePipeline.this;
         }
 
-        public void parseSource(SourceTree sourceTree) {
+        private void parseSource(SourceTree sourceTree) {
             if (this.holder != null) return; //only parse source if holder wasn't created
             Lexer javaLexer = createLexer(content, storage);
             List<Token> tokens = javaLexer.scanTokens();
@@ -80,12 +81,16 @@ public abstract class TextBasedCompilePipeline implements CompilePipeline<TextBa
             holder = decl;
         }
 
-        public void analyseSyntax(SourceTree sourceTree) {
+        private void analyseSyntax(SourceTree sourceTree) {
             StmtParser stmtParser = TextBasedCompilePipeline.this.createStmtParser(this.storage, sourceTree, this);
 
             stmtParser.pushFallback(this.holder.target());
             builder = holder.construct(stmtParser, this.varTypeContainer, this.storage);
             stmtParser.popFallback();
+        }
+
+        private void processAnnotations(SourceTree sourceTree) {
+
         }
 
         @Override

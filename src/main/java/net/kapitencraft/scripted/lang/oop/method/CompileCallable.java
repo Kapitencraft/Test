@@ -2,17 +2,17 @@ package net.kapitencraft.scripted.lang.oop.method;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.kapitencraft.scripted.lang.compiler.analyser.FinalsPopulatedAnalyser;
-import net.kapitencraft.scripted.lang.compiler.ast_optimize.ASTOptimizer;
-import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
-import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
-import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
+import net.kapitencraft.scripted.lang.compiler.analyser.FinalsPopulatedAnalyser;
 import net.kapitencraft.scripted.lang.compiler.analyser.SemanticAnalyser;
+import net.kapitencraft.scripted.lang.compiler.ast_optimize.ASTOptimizer;
+import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
+import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.ast.Stmt;
+import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
+import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
-import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.tool.Pair;
 
@@ -56,7 +56,7 @@ public record CompileCallable(ClassReference retType, List<Pair<ClassReference, 
         }
         if (this.modifiers != 0) object.addProperty("modifiers", this.modifiers);
 
-        object.add("annotations", builder.cacheAnnotations(this.annotations));
+        object.add("annotations", builder.cacheAnnotations(this));
         object.addProperty("declaring", VarTypeManager.getClassName(declaring));
         return object;
     }

@@ -10,6 +10,7 @@ import net.kapitencraft.scripted.lang.holder.ast.Expr;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 import net.kapitencraft.tool.GsonHelper;
 
+import java.lang.annotation.RetentionPolicy;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -20,6 +21,7 @@ public class Annotation {
 
     private final String type;
     private final Map<String, EntryValue> entries;
+    private RetentionPolicy retentionPolicy;
 
     public Annotation(String type, Map<String, EntryValue> entries) {
         this.type = type;
@@ -42,6 +44,10 @@ public class Annotation {
 
     public String getType() {
         return type;
+    }
+
+    public void setRetentionPolicy(RetentionPolicy retentionPolicy) {
+        this.retentionPolicy = retentionPolicy;
     }
 
     public static Annotation[] readAnnotations(JsonObject data) {

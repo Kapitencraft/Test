@@ -20,7 +20,7 @@ public record CompileField(Token name, Expr init, ClassReference type, int modif
         JsonObject object = new JsonObject();
         object.addProperty("type", VarTypeManager.getClassName(type));
         object.addProperty("modifiers", this.modifiers);
-        object.add("annotations", cacheBuilder.cacheAnnotations(this.annotations));
+        object.add("annotations", cacheBuilder.cacheAnnotations(this));
         return object;
     }
 
