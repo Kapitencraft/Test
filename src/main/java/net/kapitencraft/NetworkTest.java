@@ -1,15 +1,23 @@
 package net.kapitencraft;
 
+import org.jetbrains.annotations.NotNull;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class NetworkTest {
+    static final Pattern WEBHOOK_LAYOUT_PROPERTIES_FINDER = Pattern.compile("\\{([a-zA-Z0-9]+)}");
 
-    public static void main(String[] args) {
-        testCurseAPI();
+    public static void main(String[] args) throws IOException {
+        testWebhook();
     }
 
     public static void testCurseAPI() {
@@ -39,63 +47,23 @@ public class NetworkTest {
 
     }
 
-    public static void testWebhook() {
+    public static void testWebhook() throws IOException {
         String dcWebhook = System.getProperty("dcWebhook");
         HttpRequest.Builder builder = HttpRequest.newBuilder()
                 .uri(URI.create(dcWebhook));
         builder.header("Content-Type", "application/json;");
-        String v = """
-        # Changelog<br><br>
-        # Point1
-        
-        # Point2
-        """;
 
-        String s = "%s".formatted(v.replaceAll("\n|<br>", "\\\\n"));
-
-        StringBuilder contentBuilder = new StringBuilder();
-        contentBuilder.append("""
-                {
-                    "content": "<@&%s> a new version got published!",
-                    "embeds": [
-                        {
-                            "title": "%s version %s released!",
-                            "description": "**Changelog**\\n%s",
-                            "color": %s,
-                            "fields": [
-                """.formatted(
-                1019977448978403438L,
-                "KapLib", "1.33.3",
-                s, 5300//necessary to escape line feed to ensure the json parser doesn't have a mental breakdown
-
-        ));
-
-        contentBuilder.append("""
-                                    {
-                                        "name": "%s Modrinth",
-                                        "value": "https://www.modrinth.com/mod/%s/version/%s",
-                                        "inline": true
-                                    }
-                    """.formatted(
-                "<:modrinth:1575264773631639644>",
-                "kap_lib",
-                "v1.33.3-mc1.21.1"
-        ));
-
-        contentBuilder.append("""
-                ]}],
-                "allowed_mentions": {
-                    "roles": ["%s"]
-                }}
-                """.formatted(1019977448978403438L));
+        String content = String.join("\n", Files.readAllLines(Path.of("publish/webhookLayout.json")));
+        String c = getWebhookContent(content).toString();
 
         try (HttpClient client = HttpClient.newBuilder()
                 .build()) {
             try {
-                HttpResponse<String> response = client.send(builder.POST(HttpRequest.BodyPublishers.ofString(contentBuilder.toString())).build(), HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() != 204)
+                HttpResponse<String> response = client.send(builder.POST(HttpRequest.BodyPublishers.ofString(c)).build(), HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 204) {
                     System.out.printf("got response code %s: %s", response.statusCode(), response.body());
-                else
+                    System.out.println(c);
+                } else
                     System.out.println("successfully send webhook info.");
             } catch (IOException e) {
                 System.out.println("unable to send webhook due to IO error: " + e.getMessage());
@@ -103,6 +71,40 @@ public class NetworkTest {
                 System.out.println("unable to send webhook due to interruption: " + e.getMessage());
             }
         }
+    }
+
+    private static @NotNull StringBuilder getWebhookContent(String content) {
+        Map<String, String> properties = Map.of(
+                "modName", "KapLib",
+                "modVersion", "1.33.11",
+                "changelog", """
+                        # Publish Module
+                        
+                        added publish/webHookLayout.json file to provide the layout for the webhook automation
+                        removed dcWebhook element in publish config in favour of new layout system
+                        """.replaceAll("<br>|\n", "\\\\n") + "\\n",
+                "mcVersion", "1.21.1",
+                "modrinthId", "IrKTRsiH",
+                "artifactVersion", "v1.33.11-mc1.21.1",
+                "curseforgeId", "1068347",
+                "curseforgeVersionId", "10115435"
+        );
+
+        Matcher m = WEBHOOK_LAYOUT_PROPERTIES_FINDER.matcher(content);
+        StringBuilder contentBuilder = new StringBuilder();
+
+        int j = 0;
+        for (; m.find(j); j = m.end()) {
+            contentBuilder.append(content, j, m.start());
+            String propertyValue = properties.get(m.group(1));
+            if (propertyValue != null) {
+                contentBuilder.append(propertyValue);
+            } else {
+                throw new IllegalArgumentException("unknown webhook property: '" + m.group(1) + "'");
+            }
+        }
+        contentBuilder.append(content, j, content.length());
+        return contentBuilder;
     }
 
     public static void testChangelog() {
