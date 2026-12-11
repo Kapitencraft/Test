@@ -3,6 +3,7 @@ package net.kapitencraft.scripted.lang.oop.clazz.generated;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.kapitencraft.scripted.lang.compiler.analyser.FinalsPopulatedAnalyser;
+import net.kapitencraft.scripted.lang.compiler.annotation.AnnotationManager;
 import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
@@ -104,6 +105,18 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
             analyser.markAll();
         }
         analyser.flushErrors();
+    }
+
+    @Override
+    public void processAnnotations() {
+        this.allFields.forEach((s, field) -> {
+            for (Annotation annotation : field.annotations()) {
+                AnnotationManager.process(annotation, field);
+            }
+        });
+        this.allMethods.forEach((s, dataMethodContainer) -> {
+            dataMethodContainer.methods()
+        });
     }
 
     @Override

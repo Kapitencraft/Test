@@ -89,10 +89,6 @@ public abstract class TextBasedCompilePipeline implements CompilePipeline<TextBa
             stmtParser.popFallback();
         }
 
-        private void processAnnotations(SourceTree sourceTree) {
-
-        }
-
         @Override
         public String toString() {
             return "TextBasedCompilePipelineSource for " + TextBasedCompilePipeline.this.getFileExtension();

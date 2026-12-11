@@ -118,6 +118,10 @@ public abstract class CompileSource {
         this.target.optimize();
     }
 
+    public void processAnnotations(SourceTree sourceTree) {
+        this.target.processAnnotations();
+    }
+
     public abstract CompilePipeline<?> getPipeline();
 
     public <T extends CompileSource> void process(CompileStage activeStage, SourceTree source) {

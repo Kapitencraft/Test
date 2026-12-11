@@ -25,4 +25,6 @@ public interface CacheableClass {
     void optimize();
 
     void analyseFinals(FinalsPopulatedAnalyser analyser);
+
+    void processAnnotations();
 }
