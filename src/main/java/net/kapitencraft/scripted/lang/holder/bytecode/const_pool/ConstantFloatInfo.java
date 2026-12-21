@@ -4,6 +4,8 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
+import java.io.PrintStream;
+
 public record ConstantFloatInfo(float value) implements LoadableCPEntry {
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
@@ -13,6 +15,12 @@ public record ConstantFloatInfo(float value) implements LoadableCPEntry {
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(value);
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantFloatInfo");
+        out.println("\tvalue=" + value);
     }
 
     @Override

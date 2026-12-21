@@ -3,10 +3,17 @@ package net.kapitencraft.scripted.lang.holder.bytecode.const_pool;
 import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 
+import java.io.PrintStream;
+
 public class ConstantDynamicInfo implements ConstantPoolEntry {
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked();
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantDynamicInfo");
     }
 
     public record Baked() implements ConstantPoolEntry.Baked {

@@ -7,6 +7,8 @@ import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 
+import java.io.PrintStream;
+
 /**
  * @param target Utf8 Info
  */
@@ -22,6 +24,12 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(builder.addEntry(target));
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantClassInfo");
+        out.println("\ttarget=" + target.value());
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {

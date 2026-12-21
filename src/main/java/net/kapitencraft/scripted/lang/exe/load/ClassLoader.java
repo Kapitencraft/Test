@@ -8,6 +8,7 @@ import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.exe.VirtualMachine;
 import net.kapitencraft.scripted.lang.exe.test.VMTestLoader;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantPoolEntry;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.Package;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
@@ -102,6 +103,17 @@ public class ClassLoader {
                 System.out.println("==== Info ====");
                 System.out.println("Name:    " + scriptedClass.name());
                 System.out.println("Package: " + scriptedClass.pck());
+
+                if (scriptedClass instanceof RuntimeClass rC) {
+                    System.out.println("\n=== Constant Pool ===");
+
+                    ConstantPoolEntry[] entries = rC.constantPoolEntries;
+                    for (int i = 0; i < entries.length; i++) {
+                        ConstantPoolEntry entry = entries[i];
+                        System.out.printf("%-2s: ", i);
+                        entry.list(System.out);
+                    }
+                }
                 System.out.println("\n=== Methods ===");
                 Map<String, DataMethodContainer> methods = scriptedClass.methods().asMap();
                 methods.forEach((string, dataMethodContainer) -> {
