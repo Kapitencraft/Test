@@ -10,7 +10,9 @@ public abstract class ClassLoaderHolder<T extends ClassLoaderHolder<T>> {
         this.file = file;
     }
 
-    public abstract void applySkeleton();
+    protected String pck() {
+        return ClassLoader.pck(file);
+    }
 
     @Override
     public boolean equals(Object obj) {

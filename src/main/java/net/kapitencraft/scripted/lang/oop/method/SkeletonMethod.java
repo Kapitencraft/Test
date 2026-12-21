@@ -113,6 +113,11 @@ public class SkeletonMethod implements ScriptedCallable {
     }
 
     @Override
+    public int modifiers() {
+        return modifiers;
+    }
+
+    @Override
     public ClassReference[] thrown() {
         return thrown;
     }

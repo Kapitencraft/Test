@@ -66,6 +66,7 @@
         "SpecialSet": {
           "object": "Expr",
           "name": "Token",
+          "type": "ClassReference",
           "assignType": "Token",
           "signature": "String"
         },
@@ -272,7 +273,7 @@
     }
   },
   "imports": [
-    "net.kapitencraft.lang.holder.token.Token",
-    "net.kapitencraft.lang.holder.class_ref.ClassReference"
+    "net.kapitencraft.scripted.lang.holder.token.Token",
+    "net.kapitencraft.scripted.lang.holder.class_ref.ClassReference"
   ]
 }

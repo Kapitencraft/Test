@@ -103,12 +103,12 @@ public class SkeletonInterface implements ScriptedClass {
     }
 
     @Override
-    public int getModifiers() {
+    public int modifiers() {
         return Modifiers.INTERFACE;
     }
 
     @Override
-    public GeneratedMethodMap getMethods() {
+    public GeneratedMethodMap methods() {
         return methods;
     }
 

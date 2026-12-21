@@ -1,33 +1,31 @@
 package net.kapitencraft.scripted.lang.oop.clazz.generated;
 
-import com.google.common.collect.ImmutableMap;
-import com.google.gson.JsonObject;
-import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
+import com.google.common.collect.Multimap;
 import net.kapitencraft.scripted.lang.compiler.MethodLookup;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
+import net.kapitencraft.scripted.lang.exe.VarTypeManager;
+import net.kapitencraft.scripted.lang.func.ScriptedCallable;
+import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.AttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.AttributeOwner;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantPoolEntry;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
-import net.kapitencraft.scripted.lang.oop.method.map.GeneratedMethodMap;
-import net.kapitencraft.scripted.lang.oop.method.builder.DataMethodContainer;
-import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.oop.field.RuntimeField;
 import net.kapitencraft.scripted.lang.oop.field.ScriptedField;
-import net.kapitencraft.scripted.lang.exe.VarTypeManager;
-import net.kapitencraft.scripted.lang.exe.load.ClassLoader;
-import net.kapitencraft.tool.GsonHelper;
+import net.kapitencraft.scripted.lang.oop.method.builder.DataMethodContainer;
+import net.kapitencraft.scripted.lang.oop.method.map.GeneratedMethodMap;
 import net.kapitencraft.scripted.lang.tool.Util;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public final class RuntimeClass implements ScriptedClass {
+public final class RuntimeClass implements ScriptedClass, AttributeOwner {
     private final Map<String, Object> staticFields = new HashMap<>();
+    public final ConstantPoolEntry[] constantPoolEntries;
 
     private final GeneratedMethodMap methods;
-
-    @Deprecated //make lookup dynamic
-    private final MethodLookup lookup;
 
     private final Map<String, RuntimeField> allFields;
 
@@ -38,12 +36,16 @@ public final class RuntimeClass implements ScriptedClass {
     private final Annotation[] annotations;
 
     private final short modifiers;
+    private final Multimap<String, AttributeInfo> attributes;
 
-    public RuntimeClass(Map<String, DataMethodContainer> methods,
+    public RuntimeClass(ConstantPoolEntry[] constantPoolEntries, Map<String, DataMethodContainer> methods,
                         Map<String, RuntimeField> fields,
                         String superclass, String name, String packageRepresentation,
                         String[] implemented,
-                        short modifiers, Annotation[] annotations) {
+                        short modifiers, Annotation[] annotations,
+                        AttributeInfo[] attributes
+    ) {
+        this.constantPoolEntries = constantPoolEntries;
         this.methods = new GeneratedMethodMap(methods);
         this.allFields = fields;
         this.superclass = superclass;
@@ -51,37 +53,17 @@ public final class RuntimeClass implements ScriptedClass {
         this.packageRepresentation = packageRepresentation;
         this.implemented = implemented;
         this.modifiers = modifiers;
-        this.lookup = MethodLookup.createFromClass(this);
+        this.attributes = AttributeOwner.createLookup(attributes);
         this.annotations = annotations;
     }
 
-    public static ScriptedClass load(JsonObject data, String pck) {
-        String name = GsonHelper.getAsString(data, "name");
-        String superclass = GsonHelper.getAsString(data, "superclass");
-        String[] implemented = ClassLoader.loadInterfaces(data);
-
-        ImmutableMap<String, DataMethodContainer> methods = DataMethodContainer.load(data, name, "methods");
-
-        ImmutableMap<String, RuntimeField> fields = RuntimeField.loadFieldMap(data, "fields");
-
-        short modifiers = data.has("modifiers") ? GsonHelper.getAsShort(data, "modifiers") : 0;
-
-        Annotation[] annotations = Annotation.readAnnotations(data);
-
-        return new RuntimeClass(
-                methods,
-                fields,
-                superclass,
-                name, pck,
-                implemented,
-                modifiers,
-                annotations
-        );
+    public <T extends ConstantPoolEntry> T getConstant(int idx) {
+        return (T) constantPoolEntries[idx - 1];
     }
 
     @Override
     public @NotNull ClassReference getFieldType(String name) {
-        return Optional.ofNullable(getFields().get(name)).map(ScriptedField::type).orElse(ScriptedClass.super.getFieldType(name));
+        return Optional.ofNullable(fields().get(name)).map(ScriptedField::type).orElse(ScriptedClass.super.getFieldType(name));
     }
 
     @Override
@@ -90,18 +72,8 @@ public final class RuntimeClass implements ScriptedClass {
     }
 
     @Override
-    public ScriptedCallable getMethod(String signature) {
-        return lookup.get(signature);
-    }
-
-    @Override
-    public boolean hasMethod(String name) {
-        return methods.has(name) || ScriptedClass.super.hasMethod(name);
-    }
-
-    @Override
-    public Map<String, ? extends ScriptedField> getFields() {
-        return Util.mergeMaps(ScriptedClass.super.getFields(), allFields);
+    public Map<String, ? extends ScriptedField> fields() {
+        return Util.mergeMaps(ScriptedClass.super.fields(), allFields);
     }
 
     @Override
@@ -120,7 +92,7 @@ public final class RuntimeClass implements ScriptedClass {
     }
 
     @Override
-    public GeneratedMethodMap getMethods() {
+    public GeneratedMethodMap methods() {
         return methods;
     }
 
@@ -168,12 +140,22 @@ public final class RuntimeClass implements ScriptedClass {
     }
 
     @Override
-    public int getModifiers() {
+    public int modifiers() {
         return modifiers;
     }
 
     @Override
     public boolean isNative() {
         return false;
+    }
+
+    @Override
+    public <T extends AttributeInfo> Collection<T> getAttribute(String name) {
+        return (Collection<T>) this.attributes.get(name);
+    }
+
+    @Override
+    public boolean hasAttribute(String name) {
+        return this.attributes.containsKey(name);
     }
 }

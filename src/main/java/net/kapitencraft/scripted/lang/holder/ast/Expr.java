@@ -54,7 +54,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitSetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -73,7 +73,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitArraySpecialExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -90,7 +90,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitLogicalExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -111,7 +111,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitIdentifierSpecialAssignExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -128,7 +128,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitComparisonChainExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -145,7 +145,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitCastCheckExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -162,7 +162,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitMethodRefExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -184,7 +184,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitIdentifierAssignExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -201,7 +201,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitArrayGetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -216,7 +216,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitLiteralExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -234,7 +234,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitArrayConstructorExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -253,7 +253,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitStaticSpecialExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -263,6 +263,7 @@ public interface Expr {
     class SpecialSet implements Expr {
         public Expr object;
         public Token name;
+        public ClassReference type;
         public Token assignType;
         public String signature;
         public ClassReference retType;
@@ -271,7 +272,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitSpecialSetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -290,7 +291,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitExprLambdaExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -310,7 +311,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitCallExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -331,7 +332,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitArraySetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -349,7 +350,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitSingleIdentifierExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -367,7 +368,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitConstructorExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -387,7 +388,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitStaticSetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -404,7 +405,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitUnaryExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -421,7 +422,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitWhenExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -440,7 +441,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitBlockLambdaExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -456,7 +457,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitStaticGetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -475,7 +476,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitSwitchExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -493,7 +494,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitSliceExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -510,7 +511,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitGetExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -527,7 +528,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitStaticMethodRefExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;
@@ -546,7 +547,7 @@ public interface Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitBinaryExpr(this);
         }
-
+        
         @Override
         public ClassReference retType() {
             return this.retType;

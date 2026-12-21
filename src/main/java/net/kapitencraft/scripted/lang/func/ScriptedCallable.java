@@ -1,9 +1,10 @@
 package net.kapitencraft.scripted.lang.func;
 
+import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
+import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.method.builder.DataMethodContainer;
-import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,18 +25,21 @@ public interface ScriptedCallable {
 
     /**
      * supplies the given return tpe
+     *
      * @return the return exe of this Method / Function
      */
     ClassReference retType();
 
     /**
      * the argument / parameter types this method declares in order they are declared in
+     *
      * @return the argument types this method declares
      */
     ClassReference[] argTypes();
 
     /**
      * the class types this method may throw
+     *
      * @return the class types this method might throw
      */
     ClassReference[] thrown();
@@ -46,6 +50,10 @@ public interface ScriptedCallable {
      */
     Object call(Object[] arguments);
 
+    default String getMethodTypeSignature(ScriptedClass compileClass) {
+        return "(" + VarTypeManager.getArgsSignature(this.argTypes()) + ")" + VarTypeManager.getClassName(this.retType());
+    }
+
     /**
      * @return the code implementing this method
      */
@@ -55,27 +63,33 @@ public interface ScriptedCallable {
 
     /**
      * whether this method is abstract, and can therefore not be called directly
+     *
      * @return whether this method is abstract
      */
     boolean isAbstract();
 
     /**
      * whether this method is final, and can therefore not be overwritten
+     *
      * @return whether this method is final
      */
     boolean isFinal();
 
     /**
      * whether this method is static, and therefore doesn't require an instance of the declaring class to be invoked
+     *
      * @return whether this method is static
      */
     boolean isStatic();
 
     /**
      * whether this method is native, and is therefore executed directly in the Java VM, instead of the Scripted VM
+     *
      * @return whether this method is native
      */
     default boolean isNative() {
         return true;
     }
+
+    int modifiers();
 }

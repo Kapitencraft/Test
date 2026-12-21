@@ -1,23 +1,22 @@
 package net.kapitencraft.scripted.lang.oop.method.builder;
 
 import com.google.common.collect.ImmutableMap;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
 import net.kapitencraft.scripted.lang.compiler.error.ErrorStorage;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
-import net.kapitencraft.scripted.lang.oop.method.CompileCallable;
-import net.kapitencraft.scripted.lang.oop.method.RuntimeCallable;
 import net.kapitencraft.scripted.lang.holder.token.Token;
-import net.kapitencraft.tool.GsonHelper;
 import net.kapitencraft.scripted.lang.tool.Util;
-import org.jetbrains.annotations.NotNull;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public record DataMethodContainer(ScriptedCallable[] methods) implements MethodContainer {
+
+    public int size() {
+        return methods.length;
+    }
 
     public static DataMethodContainer of(ScriptedCallable... methods) {
         return new DataMethodContainer(methods);
@@ -29,33 +28,6 @@ public record DataMethodContainer(ScriptedCallable[] methods) implements MethodC
         }
         //just going to make it easier for myself xD
         return methods[0];
-    }
-
-    public static ImmutableMap<String, DataMethodContainer> load(JsonObject data, String className, String member) {
-        ImmutableMap.Builder<String, DataMethodContainer> methods = new ImmutableMap.Builder<>();
-        {
-            JsonObject methodData = GsonHelper.getAsJsonObject(data, member);
-            methodData.asMap().forEach((name1, element) -> {
-                try {
-                    DataMethodContainer container = new DataMethodContainer(element.getAsJsonArray().asList().stream().map(JsonElement::getAsJsonObject).map(RuntimeCallable::load).toArray(ScriptedCallable[]::new));
-                    methods.put(name1, container);
-                } catch (Exception e) {
-                    System.err.printf("error loading method '%s' inside class '%s': %s%n", name1, className, e.getMessage());
-                }
-            });
-        }
-        return methods.build();
-    }
-
-    //expecting Container methods to be Functions (!)
-    public JsonArray cache(CacheBuilder builder) {
-        JsonArray array = new JsonArray(methods.length);
-        for (ScriptedCallable method : methods) {
-            if (method instanceof CompileCallable function) {
-                array.add(function.save(builder));
-            }
-        }
-        return array;
     }
 
     public static class Builder {

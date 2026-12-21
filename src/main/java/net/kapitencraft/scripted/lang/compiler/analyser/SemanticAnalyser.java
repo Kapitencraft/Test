@@ -127,7 +127,6 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
             String signature = operation.getMethodName() + "(" + VarTypeManager.getClassName(right) + ")";
             ScriptedCallable method = left.get().getMethod(signature);
             if (method != null && !method.isStatic()) {
-                signature = VarTypeManager.getClassName(left) + signature;
                 return new OperationInfo(left, method.retType(), signature);
             }
         }
@@ -155,7 +154,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         ScriptedCallable method = reference.get().getMethod(methodSig);
 
         if (method != null && !method.isStatic()) {
-            return new OperationInfo(reference, method.retType(), VarTypeManager.getClassName(reference) + methodSig);
+            return new OperationInfo(reference, method.retType(), methodSig);
         } else {
             errorF(operator, "operation '%s' not applicable for argument type %s", OperationType.of(operator.type()).getMethodName(), reference.absoluteName());
         }
@@ -186,7 +185,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
     }
 
     private MethodData analyseCall(Token name, ClassReference objType, Expr[] args) {
-        ClassReference[] argTypes = args(args, objType.get().getMethods().get(name.lexeme()));
+        ClassReference[] argTypes = args(args, objType.get().methods().get(name.lexeme()));
         ScriptedClass targetClass = objType.get();
 
         ScriptedCallable callable;
@@ -199,7 +198,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         String signature = null;
         if (callable != null) {
             retType = checkArguments(args, argTypes, callable, objType, name);
-            signature = VarTypeManager.getMethodSignature(callable.declaringClass().get(), name.lexeme(), callable.argTypes());
+            signature = VarTypeManager.getMethodSignatureNoTarget(name.lexeme(), callable.argTypes());
             for (ClassReference reference : callable.thrown()) {
                 checkThrown(reference, name);
             }
@@ -211,7 +210,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
     }
 
     private ScriptedCallable tryGetConstructorMethod(ClassReference[] argTypes, ScriptedClass scriptedClass, Token loc) {
-        DataMethodContainer container = scriptedClass.getMethods().get("<init>");
+        DataMethodContainer container = scriptedClass.methods().get("<init>");
         if (container == null) {
             if (argTypes.length > 0) {
                 errorF(loc, "constructor for %s cannot be applied to given types;", loc.lexeme());
@@ -574,11 +573,9 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
             }
         }
 
-        if (!methodData.isStatic && expr.declaring != null && expr.object != null)
+        if (!methodData.isStatic && expr.object != null)
             analyseExpr(expr.object);
-        if (methodData.isStatic) {
-            expr.declaring = methodData.declaring;
-        }
+        expr.declaring = methodData.declaring;
         expr.signature = methodData.signature;
         return expr.retType = methodData.retType;
     }
@@ -631,7 +628,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
             errorF(expr.name, "unknown symbol: method '%s'", expr.name.lexeme());
             return VarTypeManager.VOID.reference();
         }
-        DataMethodContainer container = type.get().getMethods().get(expr.name.lexeme());
+        DataMethodContainer container = type.get().methods().get(expr.name.lexeme());
         List<Pair<ClassReference, ScriptedCallable>> methodCandidates = findFunctionMethodCandidates();
         for (ScriptedCallable method : container.methods()) {
             for (Pair<ClassReference, ScriptedCallable> candidate : methodCandidates) {
@@ -716,6 +713,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
     @Override
     public ClassReference visitSpecialSetExpr(Expr.SpecialSet expr) {
         ClassReference objType = analyseExpr(expr.object);
+        expr.type = objType;
 
         String fieldName = expr.name.lexeme();
         ClassReference fieldType = VarTypeManager.VOID.reference();
@@ -804,11 +802,11 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
 
     @Override
     public ClassReference visitConstructorExpr(Expr.Constructor expr) {
-        ClassReference[] argTypes = args(expr.args, expr.target.get().getMethods().get("<init>"));
+        ClassReference[] argTypes = args(expr.args, expr.target.get().methods().get("<init>"));
         ScriptedCallable callable = tryGetConstructorMethod(argTypes, expr.target.get(), expr.keyword);
 
         if (callable != null) {
-            expr.signature = VarTypeManager.getClassName(expr.target) + VarTypeManager.getMethodSignatureNoTarget("<init>", callable.argTypes());
+            expr.signature = VarTypeManager.getMethodSignatureNoTarget("<init>", callable.argTypes());
             for (ClassReference reference : callable.thrown()) {
                 checkThrown(reference, expr.keyword);
             }
@@ -991,7 +989,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
 
         ScriptedClass scriptedClass = expr.obj.get();
 
-        DataMethodContainer methodContainer = scriptedClass.getMethods().get(expr.name.lexeme());
+        DataMethodContainer methodContainer = scriptedClass.methods().get(expr.name.lexeme());
 
         if (methodContainer != null) {
             for (ScriptedCallable method : methodContainer.methods()) {
@@ -1212,7 +1210,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
 
         methodThrown.pop();
 
-        for (Pair<Pair<ClassReference[], Token>, Stmt.Block> aCatch : stmt.catches) {
+        for (Pair<Pair<ClassReference[], Token>, Stmt> aCatch : stmt.catches) {
             pushScope();
             tryCreateVar(aCatch.first().second(), VarTypeManager.THROWABLE, true, false);
             analyseStmt(aCatch.second());

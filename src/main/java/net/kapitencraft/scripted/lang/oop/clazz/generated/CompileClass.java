@@ -1,11 +1,13 @@
 package net.kapitencraft.scripted.lang.oop.clazz.generated;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import net.kapitencraft.scripted.lang.compiler.analyser.FinalsPopulatedAnalyser;
 import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
+import net.kapitencraft.scripted.lang.holder.ast.Expr;
+import net.kapitencraft.scripted.lang.holder.bytecode.FieldInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.MethodInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.*;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.CacheableClass;
@@ -18,7 +20,6 @@ import net.kapitencraft.scripted.lang.oop.method.map.GeneratedMethodMap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -51,30 +52,6 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
         this.implemented = implemented;
         this.modifiers = modifiers;
         this.annotations = annotations;
-    }
-
-    public JsonObject save(CacheBuilder cacheBuilder) {
-        JsonObject object = new JsonObject();
-        object.addProperty("TYPE", "class");
-        object.addProperty("name", name);
-        object.addProperty("superclass", VarTypeManager.getClassName(superclass));
-        {
-            JsonArray parentInterfaces = new JsonArray();
-            Arrays.stream(this.implemented).map(VarTypeManager::getClassName).forEach(parentInterfaces::add);
-            object.add("interfaces", parentInterfaces);
-        }
-        object.add("methods", methods.save(cacheBuilder));
-        {
-            JsonObject fields = new JsonObject();
-            allFields.forEach((name, field) -> fields.add(name, field.cache(cacheBuilder)));
-            object.add("fields", fields);
-        }
-
-        object.add("annotations", cacheBuilder.cacheAnnotations(this.annotations));
-
-        if (this.modifiers != 0) object.addProperty("modifiers", modifiers);
-
-        return object;
     }
 
     @Override
@@ -155,7 +132,7 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
     }
 
     @Override
-    public AbstractMethodMap getMethods() {
+    public AbstractMethodMap methods() {
         return methods;
     }
 
@@ -165,12 +142,72 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
     }
 
     @Override
-    public int getModifiers() {
+    public int modifiers() {
         return 0;
     }
 
     @Override
     public boolean isNative() {
         return false;
+    }
+
+    public FieldInfo[] extractFields() {
+        FieldInfo[] infos = new FieldInfo[this.allFields.size()];
+        int[] i = {0};
+        this.allFields.forEach((s, compileField) -> {
+            List<AttributeInfo> attributes = new ArrayList<>();
+
+            if (compileField.getInit() instanceof Expr.Literal literal) {
+                attributes.add(new ConstantValueAttributeInfo(literal.literal.literal().toBytecode()));
+            }
+
+            attributes.add(new SignatureAttributeInfo(VarTypeManager.getClassName(this)));
+
+            //ConstantValue, Synthetic, Signature, Deprecated, RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations
+            AttributeInfo[] attributeInfos = new AttributeInfo[0];
+
+            infos[i[0]++] = new FieldInfo(
+                    compileField.modifiers(),
+                    s,
+                    VarTypeManager.getClassName(compileField.getType()),
+                    attributeInfos
+            );
+        });
+        return infos;
+    }
+
+    public MethodInfo[] extractMethods(CacheBuilder builder) {
+        MethodInfo[] infos = new MethodInfo[this.allMethods.values().stream()
+                .mapToInt(DataMethodContainer::size)
+                .sum()
+                ];
+        int[] i = {0};
+        this.allMethods.forEach((s, container) -> {
+
+            for (ScriptedCallable method : container.methods()) {
+                CompileCallable callable = (CompileCallable) method;
+                callable.build(builder);
+
+                //Code, Exceptions, Synthetic, Signature, Deprecated, RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations,
+                //RuntimeVisibleParameterAnnotations, RuntimeInvisibleParameterAnnotations, AnnotationDefault
+                List<AttributeInfo> attributes = new ArrayList<>();
+                if (!method.isAbstract()) {
+                    attributes.add(CodeAttributeInfo.create(method.getChunk()));
+                    attributes.add(new LocalVariableTableAttributeInfo(callable.getLVT()));
+                    attributes.add(new LineNumberTableAttributeInfo(callable.getLNT()));
+                }
+                //TODO generic?
+                //attributes.add(SignatureAttributeInfo.create(method.getMethodTypeSignature(this)));
+
+                infos[i[0]++] = new MethodInfo(
+                        method.modifiers(),
+                        s,
+                        method.getMethodTypeSignature(this),
+                        attributes.toArray(new AttributeInfo[0])
+                );
+            }
+
+        });
+        return infos;
     }
 }

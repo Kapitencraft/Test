@@ -131,7 +131,7 @@ public class SkeletonClass implements ScriptedClass {
     }
 
     @Override
-    public Map<String, SkeletonField> getFields() {
+    public Map<String, SkeletonField> fields() {
         return fields;
     }
 
@@ -146,7 +146,7 @@ public class SkeletonClass implements ScriptedClass {
     }
 
     @Override
-    public int getModifiers() {
+    public int modifiers() {
         return modifiers;
     }
 
@@ -156,7 +156,7 @@ public class SkeletonClass implements ScriptedClass {
     }
 
     @Override
-    public GeneratedMethodMap getMethods() {
+    public GeneratedMethodMap methods() {
         return methods;
     }
 

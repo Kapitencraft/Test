@@ -72,13 +72,24 @@ public interface ScriptedClass {
     @Nullable
     ClassReference superclass();
 
+    /**
+     * interfaces declared on this class
+     *
+     * @return the interfaces declared on this class, and not any superclass
+     */
     default ClassReference[] interfaces() {
-        return superclass() != null ? superclass().get().interfaces() : new ClassReference[0];
+        return new ClassReference[0];
     }
 
+    /**
+     * return a declared field on this class
+     *
+     * @param name the name of the field
+     * @return the type of the field or VOID if none could be found
+     */
     @NotNull
     default ClassReference getFieldType(String name) {
-        return superclass() != null ? superclass().get().getFieldType(name) : VarTypeManager.VOID.reference();
+        return VarTypeManager.VOID.reference();
     }
 
     /**
@@ -91,8 +102,8 @@ public interface ScriptedClass {
         return null;
     }
 
-    default Map<String, ? extends ScriptedField> getFields() {
-        return superclass() != null ? superclass().get().getFields() : Map.of();
+    default Map<String, ? extends ScriptedField> fields() {
+        return superclass() != null ? superclass().get().fields() : Map.of();
     }
 
     default boolean is(ScriptedClass other) {
@@ -117,17 +128,44 @@ public interface ScriptedClass {
 
     //region method
 
-    /**
-     * @param signature the signature of the method, without declaring class or return exe
-     * @return the method for the signature or null if it couldn't be found
-     */
-    ScriptedCallable getMethod(String signature);
-
-    default boolean hasMethod(String name) {
-        return superclass() != null && superclass().get().hasMethod(name);
+    default ScriptedClass getClassDeclaringMethod(String signature) {
+        if (getMethod(signature) != null) return this;
+        if (superclass() != null) {
+            ScriptedClass superFetch = superclass().get().getClassDeclaringMethod(signature);
+            if (superFetch != null)
+                return superFetch;
+        }
+        for (ClassReference reference : this.interfaces()) {
+            ScriptedClass interfaceFetch = reference.get().getClassDeclaringMethod(signature);
+            if (interfaceFetch != null) {
+                return interfaceFetch;
+            }
+        }
+        return null;
     }
 
-    AbstractMethodMap getMethods();
+    /**
+     * @param signature the signature of the method, on this class, and none of it superclasses without declaring class or return exe
+     * @return the method for the signature or null if it couldn't be found
+     */
+    default ScriptedCallable getMethod(String signature) {
+        return methods().getMethod(signature);
+    }
+
+    /**
+     * whether this class has at least one method with the given name
+     *
+     * @param name the name of the method to query
+     * @return whether a method with the given name could be found on this class specifically
+     */
+    default boolean hasMethod(String name) {
+        return methods().has(name);
+    }
+
+    /**
+     * @return the method map of this class
+     */
+    AbstractMethodMap methods();
 
     //endregion
     //region annotations
@@ -147,22 +185,22 @@ public interface ScriptedClass {
     //region MODIFIERS
 
     @Contract(pure = true)
-    int getModifiers();
+    int modifiers();
 
     default boolean isInterface() {
-        return (getModifiers() & Modifiers.INTERFACE) != 0;
+        return (modifiers() & Modifiers.INTERFACE) != 0;
     }
 
     default boolean isAbstract() {
-        return Modifiers.isAbstract(getModifiers());
+        return Modifiers.isAbstract(modifiers());
     }
 
     default boolean isFinal() {
-        return Modifiers.isFinal(getModifiers());
+        return Modifiers.isFinal(modifiers());
     }
 
     default boolean isAnnotation() {
-        return (getModifiers() & Modifiers.ANNOTATION) != 0;
+        return (modifiers() & Modifiers.ANNOTATION) != 0;
     }
 
     default @Nullable Generics getGenerics() {

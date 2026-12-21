@@ -1,77 +1,32 @@
 package net.kapitencraft.scripted.lang.holder.bytecode;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder;
+import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
+import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.Opcode;
+import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.*;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
-import net.kapitencraft.tool.GsonHelper;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, LineNumberTable lineNumberTable, LocalVariableTable localVariableTable) {
-
-    public JsonObject save() {
-        JsonObject object = new JsonObject();
-        object.addProperty("code", encode(this.code));
-        object.addProperty("constants", encode(this.constants));
-        object.add("handlers", saveHandlers());
-        object.add("line_numbers", this.lineNumberTable.save());
-        object.add("locals", this.localVariableTable.save());
-        return object;
-    }
-
-    private JsonElement saveHandlers() {
-        JsonArray array = new JsonArray();
-        for (ExceptionHandler handler : this.handlers) {
-            array.add(handler.toJson());
-        }
-        return array;
-    }
-
-    private static String encode(byte[] in) {
-        char[] chars = new char[in.length];
-        for (int i = 0; i < in.length; i++) {
-            chars[i] = (char) in[i];
-        }
-        return new String(chars);
-    }
-
-    private static byte[] decode(String in) {
-        char[] chars = in.toCharArray();
-        byte[] bytes = new byte[chars.length];
-        for (int i = 0; i < chars.length; i++) {
-            bytes[i] = (byte) (chars[i] & 255);
-        }
-        return bytes;
-    }
-
-    public static Chunk load(JsonObject object) {
-        byte[] code = decode(GsonHelper.getAsString(object, "code"));
-        byte[] constants = decode(GsonHelper.getAsString(object, "constants"));
-        JsonArray array = object.getAsJsonArray("handlers");
-        ExceptionHandler[] handlers = array.asList().stream().map(JsonElement::getAsJsonObject).map(ExceptionHandler::fromJson).toArray(ExceptionHandler[]::new);
-        LineNumberTable lineNumbers = LineNumberTable.read(object.getAsJsonArray("line_numbers"));
-        LocalVariableTable localVariables = LocalVariableTable.read(object.getAsJsonArray("locals"));
-        return new Chunk(code, constants, handlers, lineNumbers, localVariables);
-    }
+public record Chunk(byte[] code, ExceptionHandler[] handlers) {
 
     /**
-     * a builder for the chunk, used inside {@link CacheBuilder CacheBuilder} to create json format of the chunk
+     * a builder for the chunk, used inside {@link net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuilder CacheBuilder} to create json format of the chunk
      */
     public static class Builder {
         private final List<ExceptionHandler> handlers;
         private final LineNumberTable.Builder lineNumbers;
         private final LocalVariableTable.Builder locals;
-        private final ArrayList<Byte> code, constants;
+        private final ArrayList<Byte> code;
+        private final ConstantPoolBuilder cp;
 
-        public Builder() {
+        public Builder(ConstantPoolBuilder cp) {
+            this.cp = cp;
             this.code = new ArrayList<>();
-            this.constants = new ArrayList<>();
             this.handlers = new ArrayList<>();
             this.lineNumbers = new LineNumberTable.Builder();
             this.locals = new LocalVariableTable.Builder();
@@ -86,7 +41,7 @@ public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, 
             patchJump(falsePatch, (short) currentCodeIndex());
         }
 
-        public void addLocal(int index, ClassReference type, String  name) {
+        public void addLocal(int index, ClassReference type, String name) {
             this.locals.addLocal(currentCodeIndex(), index, VarTypeManager.getClassName(type), name);
         }
 
@@ -108,28 +63,17 @@ public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, 
 
         public void addIntConstant(int constant) {
             this.addCode(Opcode.I_CONST);
-            this.addConstantArg();
-            for (int i = 0; i < 4; i++) {
-                this.constants.add((byte) ((constant >> (8 * i)) & 255));
-            }
+            addConstant(new ConstantIntegerInfo(constant));
         }
 
         public void addDoubleConstant(double constant) {
             this.addCode(Opcode.D_CONST);
-            this.addConstantArg();
-            long l = Double.doubleToLongBits(constant);
-            for (int i = 0; i < 8; i++) {
-                this.constants.add((byte) ((l >> (8 * i)) & 255));
-            }
+            addConstant(new ConstantDoubleInfo(constant));
         }
 
         public void addFloatConstant(float v) {
             this.addCode(Opcode.F_CONST);
-            this.addConstantArg();
-            int i = Float.floatToIntBits(v);
-            for (int j = 0; j < 4; j++) {
-                this.constants.add((byte) ((i >> (8 * j)) & 255));
-            }
+            addConstant(new ConstantFloatInfo(v));
         }
 
         public void addStringConstant(String constant) {
@@ -137,28 +81,12 @@ public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, 
             injectString(constant);
         }
 
-        /**
-         * links the current constant position into the code to be used by whatever
-         */
-        public void addConstantArg() {
-            this.add2bArg(this.constants.size());
-        }
-
         public void injectString(String constant) {
-            this.addConstantArg();
-            this.constants.add((byte) constant.length());
-            for (byte b : constant.getBytes()) {
-                this.constants.add(b);
-            }
+            addConstant(ConstantStringInfo.create(constant));
         }
 
         public int injectStringNoArg(String constant) {
-            int loc = this.constants.size();
-            this.constants.add((byte) constant.length());
-            for (byte b : constant.getBytes()) {
-                this.constants.add(b);
-            }
-            return loc;
+            return this.cp.addEntry(ConstantStringInfo.create(constant));
         }
 
         public Chunk build() {
@@ -166,11 +94,15 @@ public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, 
             for (int i = 0; i < code.length; i++) {
                 code[i] = this.code.get(i);
             }
-            byte[] constants = new byte[this.constants.size()];
-            for (int i = 0; i < constants.length; i++) {
-                constants[i] = this.constants.get(i);
-            }
-            return new Chunk(code, constants, this.handlers.toArray(new ExceptionHandler[0]), this.lineNumbers.build(), this.locals.build(this.currentCodeIndex()));
+            return new Chunk(code, this.handlers.toArray(new ExceptionHandler[0]));
+        }
+
+        public LineNumberTable getLineNumbers() {
+            return this.lineNumbers.build();
+        }
+
+        public LocalVariableTable getLocals() {
+            return this.locals.build(currentCodeIndex());
         }
 
         public void addArg(byte b) {
@@ -219,7 +151,6 @@ public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, 
 
         public void clear() {
             this.code.clear();
-            this.constants.clear();
             this.handlers.clear();
             this.lineNumbers.clear();
             this.locals.clear();
@@ -262,37 +193,41 @@ public record Chunk(byte[] code, byte[] constants, ExceptionHandler[] handlers, 
 
         public void addTraceDebug(byte[] ints) {
             this.addCode(Opcode.TRACE);
-            this.addConstantArg();
-            this.constants.add((byte) ints.length);
-            for (byte i : ints) {
-                this.constants.add(i);
-            }
+            addConstant(new ConstantTraceLocalsInfo(ints));
+        }
+
+        public void addConstant(ConstantPoolEntry entry) {
+            this.add2bArg(
+                    this.cp.addEntry(entry)
+            );
+        }
+
+        public int addBootstrapMethod(ConstantMethodHandleInfo info) {
+            return this.cp.addBootstrapMethodEntry(info);
         }
     }
 
     /**
-     * @param startOp the start ip
-     * @param endOp the end ip
+     * @param startOp   the start ip
+     * @param endOp     the end ip
      * @param handlerOp the code executed when this handler matches the thrown exception
      * @param catchType the exe of error to be caught
      */
     public record ExceptionHandler(int startOp, int endOp, int handlerOp, int catchType) {
 
-        public JsonElement toJson() {
-            JsonObject object = new JsonObject();
-            object.addProperty("startOp", startOp);
-            object.addProperty("endOp", endOp);
-            object.addProperty("handlerOp", handlerOp);
-            object.addProperty("catchType", catchType);
-            return object;
+        public void toStream(CacheBuffer buffer) {
+            buffer.writeShort(startOp);
+            buffer.writeShort(endOp);
+            buffer.writeShort(handlerOp);
+            buffer.writeShort(catchType);
         }
 
-        public static ExceptionHandler fromJson(JsonObject object) {
+        public static ExceptionHandler read(BytecodeReader reader) {
             return new ExceptionHandler(
-                    GsonHelper.getAsInt(object, "startOp"),
-                    GsonHelper.getAsInt(object, "endOp"),
-                    GsonHelper.getAsInt(object, "handlerOp"),
-                    GsonHelper.getAsInt(object, "catchType")
+                    reader.read2b(),
+                    reader.read2b(),
+                    reader.read2b(),
+                    reader.read2b()
             );
         }
     }

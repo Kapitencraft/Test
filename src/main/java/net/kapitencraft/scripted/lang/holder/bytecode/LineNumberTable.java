@@ -1,31 +1,13 @@
 package net.kapitencraft.scripted.lang.holder.bytecode;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import net.kapitencraft.tool.GsonHelper;
+import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
+import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 import net.kapitencraft.tool.Pair;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public record LineNumberTable(Pair<Integer, Integer>[] lines) {
-
-    public static LineNumberTable read(JsonArray data) {
-        return new LineNumberTable(data.asList().stream().map(JsonElement::getAsJsonObject)
-                .map(o -> Pair.of(GsonHelper.getAsInt(o, "pc"), GsonHelper.getAsInt(o, "line")))
-                .toArray(Pair[]::new));
-    }
-
-    public JsonArray save() {
-        return Arrays.stream(this.lines).map(p -> {
-            JsonObject object = new JsonObject();
-            object.addProperty("pc", p.first());
-            object.addProperty("line", p.second());
-            return object;
-        }).collect(GsonHelper.toJsonArray());
-    }
 
     public int getLineAt(int ip) {
         int i = 0;
@@ -33,12 +15,26 @@ public record LineNumberTable(Pair<Integer, Integer>[] lines) {
         return lines[i].second();
     }
 
+    public void write(CacheBuffer buffer) {
+        buffer.writeShort(lines.length);
+        for (Pair<Integer, Integer> line : lines()) {
+            //pc = left, line = right
+            buffer.writeShort(line.first());
+            buffer.writeShort(line.second());
+        }
+    }
+
+    public static LineNumberTable read(BytecodeReader reader) {
+        int length = reader.read2b();
+        Pair<Integer, Integer>[] lines = new Pair[length];
+        for (int i = 0; i < length; i++) {
+            lines[i] = new Pair<>(reader.read2b(), reader.read2b());
+        }
+        return new LineNumberTable(lines);
+    }
+
     public static class Builder {
         private final List<Pair<Integer, Integer>> lineChanges = new ArrayList<>();
-
-        public void change(int pc, int lineNumber) {
-            lineChanges.add(Pair.of(pc, lineNumber));
-        }
 
         public LineNumberTable build() {
             return new LineNumberTable(lineChanges.toArray(Pair[]::new));

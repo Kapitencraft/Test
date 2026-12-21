@@ -1,7 +1,7 @@
 package net.kapitencraft.scripted.lang.exe;
 
-import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.exe.natives.NativeClassLoader;
+import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.class_ref.SourceReference;
 import net.kapitencraft.scripted.lang.holder.class_ref.generic.GenericClassReference;
@@ -70,7 +70,7 @@ public class VarTypeManager {
     public static @Nullable ScriptedCallable getFunctionalMethod(ClassReference reference) {
         if (reference.get().isInterface()) {
             List<ScriptedCallable> candidates = new ArrayList<>();
-            reference.get().getMethods().asMap().forEach((s, container) -> {
+            reference.get().methods().asMap().forEach((s, container) -> {
                 for (ScriptedCallable method : container.methods()) {
                     if (method.isAbstract()) {
                         candidates.add(method);

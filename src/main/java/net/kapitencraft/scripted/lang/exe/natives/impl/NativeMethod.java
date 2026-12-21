@@ -44,7 +44,7 @@ public class NativeMethod implements ScriptedCallable {
     public Object call(Object[] arguments) {
         try {
             Object value = method.invoke(instance ? NativeClassLoader.extractNative(arguments[0]) : null, NativeClassLoader.extractNatives(arguments, instance));
-            if (type == VarTypeManager.VOID.reference())
+            if (type.get() == VarTypeManager.VOID)
                 return null;
             if (type.get().isPrimitive()) //don't wrap primitive values
                 return value;
@@ -70,6 +70,11 @@ public class NativeMethod implements ScriptedCallable {
     @Override
     public boolean isStatic() {
         return Modifiers.isStatic(modifiers);
+    }
+
+    @Override
+    public int modifiers() {
+        return modifiers;
     }
 
     @Override

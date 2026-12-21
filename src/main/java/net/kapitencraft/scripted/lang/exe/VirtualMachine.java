@@ -7,14 +7,20 @@ import net.kapitencraft.scripted.lang.exe.natives.NativeClassLoader;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.LocalVariableTable;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.BootstrapMethodsAttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.CodeAttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.LineNumberTableAttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.LocalVariableTableAttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.*;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
+import net.kapitencraft.scripted.lang.oop.clazz.generated.RuntimeClass;
 import net.kapitencraft.scripted.lang.oop.clazz.inst.ClassInstance;
 import net.kapitencraft.scripted.lang.oop.clazz.inst.DynamicClassInstance;
+import net.kapitencraft.scripted.lang.oop.method.RuntimeCallable;
 import net.kapitencraft.scripted.lang.tool.Util;
 import net.kapitencraft.tool.StringReader;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
@@ -34,27 +40,28 @@ public class VirtualMachine {
 
     private static CallFrame frame;
     private static byte[] code;
-    private static byte[] constants;
+    private static RuntimeClass owner;
     private static int ip = 0;
     private static int stackBottom;
 
     private static final class CallFrame {
         private final String signature;
-        private final ScriptedCallable callable;
-        private final byte[] code, constants;
+        private final RuntimeClass owner;
+        private final RuntimeCallable callable;
+        private final byte[] code;
         private final int stackBottom;
         private int stackIndex;
         private final Chunk.ExceptionHandler[] handlers;
         private int ip;
 
-        private CallFrame(String signature, ScriptedCallable callable, int stackBottom) {
+        private CallFrame(String signature, RuntimeClass owner, RuntimeCallable callable, int stackBottom) {
             this.signature = signature;
+            this.owner = owner;
             this.callable = callable;
             this.stackBottom = stackBottom;
-            Chunk chunk = callable.getChunk();
-            this.code = chunk.code();
-            this.constants = chunk.constants();
-            this.handlers = chunk.handlers();
+            CodeAttributeInfo code = callable.getSingleAttribute("Code");
+            this.code = code.chunk.code();
+            this.handlers = code.chunk.handlers();
         }
 
         @Override
@@ -164,7 +171,7 @@ public class VirtualMachine {
                         System.err.println("Non-static method can not be referenced from a static context");
                         return;
                     }
-                    init(new CallFrame(VarTypeManager.getClassName(target) + "main", method, 0));
+                    init(new CallFrame(VarTypeManager.getClassName(target) + "main", (RuntimeClass) target, (RuntimeCallable) method, 0));
                     try {
                         Interpreter.start();
                         push(Arrays.stream(data.split(" ")).map(NativeClassLoader::wrapString).toArray());
@@ -276,40 +283,37 @@ public class VirtualMachine {
                             ip += 2;
                             table = tableData.get(ip);
                         } else {
-                            table = new TraceTable(readLocals(read2Byte()), ip, frame.callable.getChunk().localVariableTable());
+                            table = new TraceTable(readLocals(read2Byte()), ip, frame.owner.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table());
                             tableData.put(ip, table);
                         }
                         table.lookup(stackBottom);
                     }
                     //region invoke
                     case INVOKE_STATIC -> {
-                        String execute = readString();
-                        StringReader reader = new StringReader(execute);
-                        ScriptedClass type = VarTypeManager.flatParse(reader);
+                        ConstantObjRefInfo info = owner.getConstant(read2Byte());
+                        ScriptedClass type = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(type, 3)) continue;
-                        ScriptedCallable callable = type.getMethod(reader.getRemaining());
+                        ScriptedCallable callable = type.getMethod(info.nameAndType.descriptor().value());
 
                         int length = callable.argTypes().length;
                         if (!callable.isStatic()) length++; //remove callee too
                         int callableStackTop = stackIndex - length;
 
                         frame.stackIndex = callableStackTop;
-                        invokeCallable(callable, execute, new Object[length], callableStackTop, length);
+                        executeCall(type, callable, info.nameAndType, length, callableStackTop);
                     }
                     case INVOKE_VIRTUAL -> {
-                        String execute = readString();
-                        StringReader reader = new StringReader(execute);
-                        ScriptedClass type = VarTypeManager.flatParse(reader);
+                        ConstantObjRefInfo info = owner.getConstant(read2Byte());
+                        ScriptedClass type = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(type, 3)) continue;
-
-                        ScriptedCallable referenceCallable = type.getMethod(reader.getRemaining());
+                        ScriptedCallable referenceCallable = type.getMethod(info.nameAndType.descriptor().value());
 
                         int length = referenceCallable.argTypes().length + 1; //reference object
                         int stackTop = stackIndex - length;
 
                         frame.stackIndex = stackTop;
                         Object reference = stack[stackTop];
-                        if (reference instanceof ScriptedCallSite(ScriptedMethodHandle handle, Object[] args)) {
+                        if (reference instanceof ScriptedCallSite(ScriptedMethodHandle handle, RuntimeClass lambdaType, Object[] args)) {
                             StringReader handleSignatureReader = new StringReader(handle.signature());
                             VarTypeManager.flatParse(handleSignatureReader);
                             stackTop++; //don't add the call site to the next frame
@@ -321,26 +325,34 @@ public class VirtualMachine {
                                 System.arraycopy(args, 0, stack, stackTop, args.length);
                             }
                             ScriptedCallable callable = handle.exe();
-                            if (handle.kind() == 1) {
-                                callable = ((ClassInstance) args[0]).getType().getMethod(handleSignatureReader.getRemaining());
+                            RuntimeClass owner = lambdaType;
+                            if (handle.kind() == 5) {
+                                ScriptedClass scriptedClass = ((ClassInstance) args[0]).getType();
+                                owner = (RuntimeClass) scriptedClass;
+                                ScriptedClass objType = owner.getClassDeclaringMethod(handleSignatureReader.getRemaining());
+
+                                callable = objType.getMethod(handleSignatureReader.getRemaining()); //virtual invoke of the method
                             }
-                            pushCall(new CallFrame(handle.signature(), callable, stackTop));
+                            pushCall(new CallFrame(handle.signature(), owner, (RuntimeCallable) callable, stackTop));
                             break;
                         }
                         ClassInstance instance = (ClassInstance) reference;
-                        ScriptedCallable callable = instance.getType().getMethod(reader.getRemaining()); //virtual invoke of the method
+                        String signature = info.nameAndType.descriptor().value();
+                        ScriptedClass objType = instance.getType().getClassDeclaringMethod(signature);
 
-                        invokeCallable(callable, execute, new Object[length], stackTop, length);
+                        ScriptedCallable callable = objType.getMethod(signature); //virtual invoke of the method
+
+                        executeCall(objType, callable, info.nameAndType, length, stackTop);
                     }
                     case INVOKE_DYNAMIC -> {
-                        String signature = readString();
-                        StringReader reader = new StringReader(signature);
-                        ScriptedClass type = VarTypeManager.flatParse(reader);
+                        ConstantInvokeDynamicInfo dynamicInfo = owner.getConstant(read2Byte());
+                        ConstantMethodHandleInfo handleInfo = owner.<BootstrapMethodsAttributeInfo>getSingleAttribute("BootstrapMethods").getHandle(dynamicInfo.getHandleIdx());
+                        ConstantObjRefInfo info = handleInfo.obj();
+                        ScriptedClass type = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(type, 3)) continue;
-
-                        ScriptedCallable referenceCallable = type.getMethod(reader.getRemaining());
+                        ScriptedCallable referenceCallable = type.getMethod(dynamicInfo.getNameAndTypeInfo().toSignature());
                         //more like: create dynamic
-                        int captureCount = readByte();
+                        int captureCount = dynamicInfo.getCaptureCount();
 
                         Object[] captures = new Object[captureCount];
                         if (captureCount > 0) {
@@ -348,14 +360,16 @@ public class VirtualMachine {
                         }
                         stackIndex -= captureCount; //pop all captured variables
 
-                        ScriptedMethodHandle handle = new ScriptedMethodHandle(referenceCallable, signature, readByte());
+                        ScriptedMethodHandle handle = new ScriptedMethodHandle(referenceCallable, info.asMethodSignature(), handleInfo.kind());
 
-                        ScriptedCallSite site = new ScriptedCallSite(handle, captures);
+                        ip += 2; //skip the 2 0 arguments
+                        ScriptedCallSite site = new ScriptedCallSite(handle, (RuntimeClass) type, captures);
                         push(site);
                     }
                     //endregion
                     case INSTANCEOF -> {
-                        ScriptedClass reference = VarTypeManager.directFlatParse(readString());
+                        ConstantClassInfo info = owner.getConstant(read2Byte());
+                        ScriptedClass reference = info.parse();
                         ClassInstance value = (ClassInstance) pop();
                         push(reference.isChildOf(value.getType()));
                     }
@@ -363,7 +377,8 @@ public class VirtualMachine {
                         if (!handleException((ClassInstance) pop())) return;
                     }
                     case NEW -> {
-                        ScriptedClass reference = VarTypeManager.directFlatParse(readString());
+                        ConstantClassInfo info = owner.getConstant(read2Byte());
+                        ScriptedClass reference = info.parse();
                         push(new DynamicClassInstance(reference));
                     }
                     case SLICE -> slice();
@@ -393,10 +408,11 @@ public class VirtualMachine {
                     case F_0 -> push(0f);
                     case F_1 -> push(1f);
                     case F_2 -> push(2f);
-                    case BI_PUSH -> push(constInt(constants, read2Byte()));
-                    case D_CONST -> push(constDouble(constants, read2Byte()));
-                    case F_CONST -> push(constFloat(constants, read2Byte()));
-                    case S_CONST -> push(NativeClassLoader.wrapString(readString()));
+                    case BI_PUSH -> push(owner.<ConstantIntegerInfo>getConstant(read2Byte()).value());
+                    case D_CONST -> push(owner.<ConstantDoubleInfo>getConstant(read2Byte()).value());
+                    case F_CONST -> push(owner.<ConstantFloatInfo>getConstant(read2Byte()).value());
+                    case S_CONST ->
+                            push(NativeClassLoader.wrapString(owner.<ConstantStringInfo>getConstant(read2Byte()).string().value()));
                     //endregion
                     case CONCENTRATION -> {
                         Object object = pop();
@@ -720,39 +736,53 @@ public class VirtualMachine {
                     case GET_FIELD -> {
                         ClassInstance instance = (ClassInstance) pop();
                         if (invokeStaticInitIfNecessary(instance.getType(), 1)) continue;
-                        String s = readString();
-                        push(instance.getField(s));
+                        String name = owner.<ConstantObjRefInfo>getConstant(read2Byte()).nameAndType.name().value();
+                        push(instance.getField(name));
                     }
                     case GET_STATIC -> {
-                        String c = readString();
-                        ScriptedClass scriptedClass = VarTypeManager.directFlatParse(c);
+                        ConstantObjRefInfo info = owner.getConstant(read2Byte());
+                        ScriptedClass scriptedClass = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(scriptedClass, 3)) continue;
-                        String field = readString();
+                        String field = info.nameAndType.name().value();
                         push(scriptedClass.getStaticField(field));
                     }
                     case PUT_FIELD -> {
                         Object value = pop();
                         ClassInstance instance = (ClassInstance) pop();
                         if (invokeStaticInitIfNecessary(instance.getType(), 1)) continue;
-                        String s = readString();
+                        String s = owner.<ConstantObjRefInfo>getConstant(read2Byte()).nameAndType.name().value();
                         instance.assignField(s, value);
                     }
                     case PUT_STATIC -> {
-                        String c = readString();
-                        ScriptedClass scriptedClass = VarTypeManager.directFlatParse(c);
+                        ConstantObjRefInfo info = owner.getConstant(read2Byte());
+                        ScriptedClass scriptedClass = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(scriptedClass, 3)) continue;
-                        String field = readString();
+                        String field = info.nameAndType.name().value();
                         scriptedClass.setStaticField(field, pop());
                     }
                     //endregion
                     default -> throw new IllegalArgumentException("unknown opcode: " + o);
                 }
             } catch (Throwable t) {
-                Disassembler.disassemble(frame.callable.getChunk(), "Error: " + frame.signature);
+                Disassembler.disassemble(frame.callable, frame.owner, "Error: " + frame.signature);
                 if (!handleException(createException(VarTypeManager.UNKNOWN_ERROR, t.getMessage())))
                     return;
             }
         }
+    }
+
+    private static void executeCall(ScriptedClass owner, ScriptedCallable callable, ConstantNameAndTypeInfo execute, int length, int callableStackTop) {
+        if (callable.isNative()) {
+            if (DEBUG == DebugType.OPERATIONS)
+                System.out.printf("[DEBUG]:%s calling native: %s\n", visualStackSize(), execute);
+            Object[] args = new Object[length];
+            System.arraycopy(stack, callableStackTop, args, 0, length);
+            stackIndex = callableStackTop; //reset stack index
+            Object object = callable.call(args);
+            if (callable.retType().is(VarTypeManager.VOID)) return;
+            push(object);
+        } else
+            pushCall(new CallFrame(execute.descriptor().value(), (RuntimeClass) owner, (RuntimeCallable) callable, callableStackTop));
     }
 
     private static String getStackSnapshot() {
@@ -767,30 +797,8 @@ public class VirtualMachine {
         return builder.toString();
     }
 
-    private static void invokeCallable(ScriptedCallable callable, String execute, Object[] args, int callableStackTop, int length1) {
-        if (callable.isNative()) {
-            if (DEBUG == DebugType.OPERATIONS)
-                System.out.printf("[DEBUG]:%s calling native: %s\n", visualStackSize(), execute);
-            System.arraycopy(stack, callableStackTop, args, 0, length1);
-            stackIndex = callableStackTop; //reset stack index
-            Object object = callable.call(args);
-            if (callable.retType().is(VarTypeManager.VOID)) return;
-            push(object);
-        } else
-            pushCall(new CallFrame(execute, callable, callableStackTop));
-    }
-
-    private static @NotNull String readString() {
-        return constString(constants, read2Byte());
-    }
-
     private static byte[] readLocals(int pos) {
-        byte localSize = constants[pos];
-        byte[] locals = new byte[localSize];
-        for (int i = 0; i < localSize; i++) {
-            locals[i] = constants[pos + i + 1];
-        }
-        return locals;
+        return owner.<ConstantTraceLocalsInfo>getConstant(pos).data();
     }
 
     private static final Set<ScriptedClass> initialized = new HashSet<>();
@@ -799,10 +807,10 @@ public class VirtualMachine {
         if (scriptedClass.isNative() || initialized.contains(scriptedClass)) return false;
         initialized.add(scriptedClass); //add it before so it doesn't create a recursion loop when a static call / get is executed from within the <clinit> method
         ScriptedCallable method = scriptedClass.getMethod("<clinit>()");
-        if (method != null) {
+        if (method instanceof RuntimeCallable rc) {
             ip -= opcodeOffset; //reset to the last invoked Opcode, to prevent ip corruption
             frame.stackIndex = stackIndex;
-            pushCall(new CallFrame(VarTypeManager.getClassName(scriptedClass) + "<clinit>", method, stackIndex));
+            pushCall(new CallFrame(VarTypeManager.getClassName(scriptedClass) + "<clinit>", (RuntimeClass) scriptedClass, rc, stackIndex));
             return true;
         }
         return false;
@@ -831,7 +839,7 @@ public class VirtualMachine {
         List<String> stackTrace = new ArrayList<>();
         for (int i = callStackTop - 1; i > -1; i--) {
             CallFrame callFrame = callStack[i];
-            int lineAt = callFrame.callable.getChunk().lineNumberTable().getLineAt(callFrame.ip);
+            int lineAt = callFrame.owner.<LineNumberTableAttributeInfo>getSingleAttribute("LineNumberTable").table().getLineAt(callFrame.ip);
             String readableSignature = callFrame.signature.substring(1, callFrame.signature.indexOf('(') == -1 ?
                     callFrame.signature.length() :
                     callFrame.signature.indexOf('(')).replaceAll("[;/]", ".");
@@ -849,8 +857,8 @@ public class VirtualMachine {
             for (Chunk.ExceptionHandler handler : frame.handlers) {
                 if (ip >= handler.startOp() && ip < handler.endOp()) {
                     if (handler.catchType() != 0) {
-                        ClassReference reference = VarTypeManager.parseType(new StringReader(constString(constants, handler.catchType())));
-                        if (!reference.get().isParentOf(type)) continue;
+                        ScriptedClass reference = owner.<ConstantClassInfo>getConstant(handler.catchType()).parse();
+                        if (!reference.isParentOf(type)) continue;
                     }
                     push(exception);
                     VirtualMachine.ip = handler.handlerOp();
@@ -899,13 +907,13 @@ public class VirtualMachine {
     private static void get(int i) {
         push(stack[stackBottom + i]);
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s GET: %s (%s)\n", visualStackSize(), i, frame.callable.getChunk().localVariableTable().get(ip, i).first());
+            System.out.printf("[DEBUG]:%s GET: %s (%s)\n", visualStackSize(), i, frame.callable.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(ip, i).first());
     }
 
     private static void assign(int i) {
         stack[stackBottom + i] = pop();
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s ASSIGN: %s (%s)\n", visualStackSize(), i, frame.callable.getChunk().localVariableTable().get(ip, i).first());
+            System.out.printf("[DEBUG]:%s ASSIGN: %s (%s)\n", visualStackSize(), i, frame.callable.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(ip, i).first());
     }
 
     //region flow-control
@@ -916,7 +924,7 @@ public class VirtualMachine {
         stackIndex = frame.stackIndex;
         push(o);
         code = frame.code;
-        constants = frame.constants;
+        owner = frame.owner;
         stackBottom = frame.stackBottom;
         if (DEBUG == DebugType.OPERATIONS)
             System.out.printf("[DEBUG]:%s POP_CALL (@%3d): stackIndex=%3d\n", visualStackSize(), callStackTop, stackIndex);
@@ -927,7 +935,7 @@ public class VirtualMachine {
         stackIndex = frame.stackIndex;
         ip = frame.ip;
         code = frame.code;
-        constants = frame.constants;
+        owner = frame.owner;
         stackBottom = frame.stackBottom;
         if (DEBUG == DebugType.OPERATIONS)
             System.out.printf("[DEBUG]:%s POP_CALL_NO_ARG (@%3d): stackIndex=%3d\n", visualStackSize(), callStackTop, stackIndex);
@@ -938,7 +946,7 @@ public class VirtualMachine {
         frame = callStack[callStackTop++] = callFrame;
         ip = callFrame.ip;
         code = callFrame.code;
-        constants = callFrame.constants;
+        owner = callFrame.owner;
     }
 
     private static void pushCall(CallFrame callFrame) {
@@ -946,7 +954,7 @@ public class VirtualMachine {
         frame = callStack[callStackTop++] = callFrame;
         ip = callFrame.ip;
         code = callFrame.code;
-        constants = callFrame.constants;
+        owner = callFrame.owner;
         stackBottom = callFrame.stackBottom;
         if (DEBUG == DebugType.OPERATIONS)
             System.out.printf("[DEBUG]:%s PUSH_CALL (@%3d): stackIndex=%3d, name=%s\n", visualStackSize(), callStackTop - 1, callFrame.stackBottom, callFrame.signature);
@@ -963,36 +971,6 @@ public class VirtualMachine {
         if (DEBUG == DebugType.OPERATIONS)
             System.out.printf("[DEBUG]:%s POP  (@%3d): %s\n", visualStackSize(), stackIndex - 1, Util.objToString(stack[stackIndex - 1]));
         return stack[--stackIndex];
-    }
-    //endregion
-
-    //region constants
-    public static String constString(byte[] constants, int index) {
-        int length = constants[index];
-        byte[] s = new byte[length];
-        System.arraycopy(constants, index + 1, s, 0, length);
-        return new String(s);
-    }
-
-    @Contract(pure = true)
-    public static double constDouble(byte[] constants, int index) {
-        long d = 0;
-        for (int i = 0; i < 8; i++) {
-            d += (constants[index + i] & 255L) << (8 * i);
-        }
-        return Double.longBitsToDouble(d);
-    }
-
-    public static int constInt(byte[] constants, int index) {
-        int c = 0;
-        for (int i = 0; i < 4; i++) {
-            c += (constants[index + i] & 255) << (8 * i);
-        }
-        return c;
-    }
-
-    public static float constFloat(byte[] bytes, Integer integer) {
-        return Float.intBitsToFloat(constInt(bytes, integer));
     }
     //endregion
 
