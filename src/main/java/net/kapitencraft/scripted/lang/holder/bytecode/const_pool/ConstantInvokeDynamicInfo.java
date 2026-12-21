@@ -4,6 +4,8 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
+import java.io.PrintStream;
+
 public class ConstantInvokeDynamicInfo implements ConstantPoolEntry {
     private final ConstantNameAndTypeInfo nameAndTypeInfo;
     private final int methodHandleInfoIdx;
@@ -24,6 +26,15 @@ public class ConstantInvokeDynamicInfo implements ConstantPoolEntry {
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(methodHandleInfoIdx, builder.addEntry(nameAndTypeInfo), captureCount);
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantInvokeDynamicInfo");
+        out.println("\tname=" + nameAndTypeInfo.name().value());
+        out.println("\ttype=" + nameAndTypeInfo.descriptor().value());
+        out.println("\tinfo=" + methodHandleInfoIdx);
+        out.println("\tcaptureCount=" + captureCount);
     }
 
     public int getHandleIdx() {

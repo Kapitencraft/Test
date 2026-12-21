@@ -213,7 +213,7 @@ public class Disassembler {
 
     //region constants
     public static String constString(RuntimeClass owner, int index) {
-        return owner.<ConstantStringInfo>getConstant(index).string.value();
+        return owner.<ConstantStringInfo>getConstant(index).string().value();
     }
 
     @Contract(pure = true)

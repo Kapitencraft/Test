@@ -4,20 +4,22 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
-public class ConstantStringInfo implements LoadableCPEntry {
-    public final ConstantUtf8Info string;
+import java.io.PrintStream;
 
+public record ConstantStringInfo(ConstantUtf8Info string) implements LoadableCPEntry {
     public static ConstantStringInfo create(String value) {
         return new ConstantStringInfo(ConstantUtf8Info.create(value));
-    }
-
-    public ConstantStringInfo(ConstantUtf8Info info) {
-        this.string = info;
     }
 
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(builder.addEntry(string));
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantStringInfo");
+        out.println("\tstring=" + string.value());
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {

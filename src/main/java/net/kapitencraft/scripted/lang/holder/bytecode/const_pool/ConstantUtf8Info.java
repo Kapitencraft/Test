@@ -3,11 +3,11 @@ package net.kapitencraft.scripted.lang.holder.bytecode.const_pool;
 import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
-import net.kapitencraft.tool.ByteProvider;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 
 public record ConstantUtf8Info(String value) implements ConstantPoolEntry {
     public static ConstantUtf8Info create(String val) {
@@ -17,6 +17,12 @@ public record ConstantUtf8Info(String value) implements ConstantPoolEntry {
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(value);
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantUtf8Info");
+        out.println("\tvalue=" + value);
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {

@@ -394,7 +394,7 @@ public class VirtualMachine {
                     case D_CONST -> push(owner.<ConstantDoubleInfo>getConstant(read2Byte()).value());
                     case F_CONST -> push(owner.<ConstantFloatInfo>getConstant(read2Byte()).value());
                     case S_CONST ->
-                            push(NativeClassLoader.wrapString(owner.<ConstantStringInfo>getConstant(read2Byte()).string.value()));
+                            push(NativeClassLoader.wrapString(owner.<ConstantStringInfo>getConstant(read2Byte()).string().value()));
                     //endregion
                     case CONCENTRATION -> {
                         Object object = pop();

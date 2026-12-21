@@ -4,11 +4,19 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
+import java.io.PrintStream;
+
 public record ConstantMethodTypeInfo(ConstantUtf8Info descriptor) implements ConstantPoolEntry {
 
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(builder.addEntry(descriptor));
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantMethodTypeInfo");
+        out.println("\tdescriptor=" + descriptor);
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {

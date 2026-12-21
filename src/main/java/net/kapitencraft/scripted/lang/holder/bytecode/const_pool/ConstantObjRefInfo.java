@@ -9,6 +9,8 @@ import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 import net.kapitencraft.tool.StringReader;
 
+import java.io.PrintStream;
+
 public class ConstantObjRefInfo implements ConstantPoolEntry {
     public final ConstantClassInfo clazz; //Class Info
     public final ConstantNameAndTypeInfo nameAndType; //Name And Type Info
@@ -39,6 +41,15 @@ public class ConstantObjRefInfo implements ConstantPoolEntry {
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
         return new Baked(tag, builder.addEntry(clazz), builder.addEntry(nameAndType));
+    }
+
+    @Override
+    public void list(PrintStream out) {
+        out.println("ConstantObjRefInfo");
+        out.println("\tclass=" + clazz.getValue());
+        out.println("\tname=" + nameAndType.name().value());
+        out.println("\ttype=" + nameAndType.descriptor().value());
+        out.println("\ttag=" + tag);
     }
 
     public String asMethodSignature() {
