@@ -1,6 +1,5 @@
 package net.kapitencraft;
 
-import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.net.URI;
@@ -73,10 +72,10 @@ public class NetworkTest {
         }
     }
 
-    private static @NotNull StringBuilder getWebhookContent(String content) {
+    private static StringBuilder getWebhookContent(String content) {
         Map<String, String> properties = Map.of(
                 "modName", "KapLib",
-                "modVersion", "1.33.11",
+                "modVersion", "1.33.13",
                 "changelog", """
                         # Publish Module
                         

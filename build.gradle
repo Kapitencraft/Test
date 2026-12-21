@@ -23,6 +23,12 @@ sourceSets {
             include 'lang/**'
         }
     }
+    "network" {
+        java {
+            srcDir 'src/main/java'
+            include 'net/kapitencraft/NetworkTest.java'
+        }
+    }
 }
 
 tasks.register('langJar', Jar) {
@@ -54,10 +60,10 @@ tasks.register('classLoader', JavaExec) {
 tasks.register('testNetwork', JavaExec) {
     mainClass = 'net.kapitencraft.NetworkTest'
 
-    classpath = sourceSets.main.runtimeClasspath
+    classpath = sourceSets.network.runtimeClasspath
 
     systemProperty("curseforgeAuth", getProperty("curseforgeAuth"))
-    systemProperty("dcWebhook", getProperty("dcTestWebhook"))
+    systemProperty("dcWebhook", getProperty("dcWebhook"))
     args = []
 }
 

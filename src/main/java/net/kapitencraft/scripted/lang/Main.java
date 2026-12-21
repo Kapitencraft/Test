@@ -11,6 +11,7 @@ public class Main {
     public static void main(String[] args) throws IOException {
         Scanner scanner = new Scanner(System.in);
         scanner.useDelimiter("\n");
+        int i = 5;
         String o;
         while (!"exit".equals(o = scanner.next())) {
             switch (o) {

@@ -235,6 +235,11 @@ public class VirtualMachine {
                         stack[stackIndex++] = obj;
                         stack[stackIndex++] = obj1;
                     }
+                    case SWAP -> {
+                        Object temp = stack[stackIndex - 1];
+                        stack[stackIndex - 1] = stack[stackIndex - 2];
+                        stack[stackIndex - 2] = temp;
+                    }
                     case JUMP -> ip = read2Byte();
                     case JUMP_IF_FALSE -> {
                         if (!(boolean) pop()) ip = read2Byte();
@@ -246,11 +251,23 @@ public class VirtualMachine {
                         } else
                             break func;
                     }
-                    case RETURN_ARG -> {
+                    case I_RETURN, L_RETURN, F_RETURN, D_RETURN, A_RETURN -> {
                         if (--callStackTop > 0) {
                             popCall();
                         } else
                             break func;
+                    }
+                    case IF_A_COMP_EQ -> {
+                        int offset = read2Byte();
+                        if (pop() == pop()) {
+                            ip += offset - 2; //relative to the IP of this instruction
+                        }
+                    }
+                    case IF_A_COMP_NE -> {
+                        int offset = read2Byte();
+                        if (pop() != pop()) {
+                            ip += offset - 2; //relative to the IP of this instruction
+                        }
                     }
                     //endregion
                     case TRACE -> {
@@ -342,7 +359,7 @@ public class VirtualMachine {
                         ClassInstance value = (ClassInstance) pop();
                         push(reference.isChildOf(value.getType()));
                     }
-                    case THROW -> {
+                    case A_THROW -> {
                         if (!handleException((ClassInstance) pop())) return;
                     }
                     case NEW -> {
@@ -351,31 +368,32 @@ public class VirtualMachine {
                     }
                     case SLICE -> slice();
                     //region local vars
-                    case GET -> get(readByte());
-                    case GET_0 -> get(0);
-                    case GET_1 -> get(1);
-                    case GET_2 -> get(2);
-                    case ASSIGN -> assign(readByte());
-                    case ASSIGN_0 -> assign(0);
-                    case ASSIGN_1 -> assign(1);
-                    case ASSIGN_2 -> assign(2);
+                    case I_LOAD, L_LOAD, D_LOAD, F_LOAD, A_LOAD -> get(readByte());
+                    case I_LOAD0, D_LOAD0, F_LOAD0, A_LOAD0 -> get(0);
+                    case I_LOAD1, D_LOAD1, F_LOAD1, A_LOAD1 -> get(1);
+                    case I_LOAD2, D_LOAD2, F_LOAD2, A_LOAD2 -> get(2);
+                    case I_LOAD3, D_LOAD3, F_LOAD3, A_LOAD3 -> get(3);
+                    case I_STORE, L_STORE, D_STORE, F_STORE, A_STORE -> assign(readByte());
+                    case I_STORE0, L_STORE0, D_STORE0, F_STORE0, A_STORE0 -> assign(0);
+                    case I_STORE1, L_STORE1, D_STORE1, F_STORE1, A_STORE1 -> assign(1);
+                    case I_STORE2, L_STORE2, D_STORE2, F_STORE2, A_STORE2 -> assign(2);
+                    case I_STORE3, L_STORE3, D_STORE3, F_STORE3, A_STORE3 -> assign(3);
                     //endregion
                     //region const
                     case NULL -> push(null);
-                    case TRUE -> push(true);
-                    case FALSE -> push(false);
                     case I_M1 -> push(-1);
-                    case I_0 -> push(0);
-                    case I_1 -> push(1);
+                    case I_0, L_0 -> push(0);
+                    case I_1, L_1 -> push(1);
                     case I_2 -> push(2);
                     case I_3 -> push(3);
                     case I_4 -> push(4);
                     case I_5 -> push(5);
+                    case D_0 -> push(0d);
                     case D_1 -> push(1d);
-                    case D_M1 -> push(-1d);
+                    case F_0 -> push(0f);
                     case F_1 -> push(1f);
-                    case F_M1 -> push(-1f);
-                    case I_CONST -> push(constInt(constants, read2Byte()));
+                    case F_2 -> push(2f);
+                    case BI_PUSH -> push(constInt(constants, read2Byte()));
                     case D_CONST -> push(constDouble(constants, read2Byte()));
                     case F_CONST -> push(constFloat(constants, read2Byte()));
                     case S_CONST -> push(NativeClassLoader.wrapString(readString()));
@@ -387,7 +405,7 @@ public class VirtualMachine {
                         push(NativeClassLoader.wrapString(obj + object));
                     }
                     //region algebra
-                    case IIRC -> { //index, const
+                    case I_INC -> { //index, const
                         int idx = readByte();
                         int val = readByte();
                         stack[stackBottom + idx] = ((int) stack[stackBottom + idx]) + val;
@@ -420,17 +438,52 @@ public class VirtualMachine {
                         float value1 = (float) pop();
                         push((float) Math.pow(value1, value2));
                     }
-                    case I_MOD -> {
+                    case I_AND -> {
+                        int value2 = (int) pop();
+                        int value1 = (int) pop();
+                        push(value1 & value2);
+                    }
+                    case L_AND -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
+                        push(value1 & value2);
+                    }
+                    case I_OR -> {
+                        int value2 = (int) pop();
+                        int value1 = (int) pop();
+                        push(value1 | value2);
+                    }
+                    case L_OR -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
+                        push(value1 | value2);
+                    }
+                    case I_XOR -> {
+                        int value2 = (int) pop();
+                        int value1 = (int) pop();
+                        push(value1 ^ value2);
+                    }
+                    case L_XOR -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
+                        push(value1 ^ value2);
+                    }
+                    case I_REM -> {
                         int value2 = (int) pop();
                         int value1 = (int) pop();
                         push(value1 % value2);
                     }
-                    case D_MOD -> {
+                    case L_REM -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
+                        push(value1 % value2);
+                    }
+                    case D_REM -> {
                         double value2 = (double) pop();
                         double value1 = (double) pop();
                         push(value1 % value2);
                     }
-                    case F_MOD -> {
+                    case F_REM -> {
                         float value2 = (float) pop();
                         float value1 = (float) pop();
                         push(value1 % value2);
@@ -438,6 +491,11 @@ public class VirtualMachine {
                     case I_ADD -> {
                         int value2 = (int) pop();
                         int value1 = (int) pop();
+                        push(value1 + value2);
+                    }
+                    case L_ADD -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
                         push(value1 + value2);
                     }
                     case D_ADD -> {
@@ -455,6 +513,11 @@ public class VirtualMachine {
                         int value1 = (int) pop();
                         push(value1 / value2);
                     }
+                    case L_DIV -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
+                        push(value1 / value2);
+                    }
                     case D_DIV -> {
                         double value2 = (double) pop();
                         double value1 = (double) pop();
@@ -470,6 +533,11 @@ public class VirtualMachine {
                         int value1 = (int) pop();
                         push(value1 * value2);
                     }
+                    case L_MUL -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
+                        push(value1 * value2);
+                    }
                     case D_MUL -> {
                         double value2 = (double) pop();
                         double value1 = (double) pop();
@@ -483,6 +551,11 @@ public class VirtualMachine {
                     case I_SUB -> {
                         int value2 = (int) pop();
                         int value1 = (int) pop();
+                        push(value1 - value2);
+                    }
+                    case L_SUB -> {
+                        long value2 = (long) pop();
+                        long value1 = (long) pop();
                         push(value1 - value2);
                     }
                     case D_SUB -> {
@@ -528,14 +601,13 @@ public class VirtualMachine {
                         int idx = (int) pop();
                         ((float[]) pop())[idx] = val;
                     }
-                    case RA_STORE -> {
+                    case AA_STORE -> {
                         Object val = pop();
                         int idx = (int) pop();
                         ((Object[]) pop())[idx] = val;
                     }
                     //endregion
                     //region compare
-                    case EQUAL -> push(pop() == pop());
                     case NEQUAL -> push(pop() != pop());
                     case I_GEQUAL -> {
                         int value2 = (int) pop();
@@ -599,7 +671,23 @@ public class VirtualMachine {
                     }
                     case NOT -> push(!(boolean) pop());
                     //endregion
+                    //region conversion
+                    case I2L -> push((long) (int) pop());
+                    case I2F -> push((float) (int) pop());
+                    case I2D -> push((double) (int) pop());
+                    case L2I -> push((int) (long) pop());
+                    case L2F -> push((float) (long) pop());
+                    case L2D -> push((double) (long) pop());
+                    case F2I -> push((int) (float) pop());
+                    case F2L -> push((long) (float) pop());
+                    case F2D -> push((double) (float) pop());
+                    case D2I -> push((int) (double) pop());
+                    case D2L -> push((long) (double) pop());
                     case D2F -> push((float) (double) pop());
+                    case I2B -> push((byte) (int) pop());
+                    case I2C -> push((char) (int) pop());
+                    case I2S -> push((short) (int) pop());
+                    //endregion
                     case SWITCH -> {
                         int entry = (int) pop();
                         int defaultPos = read2Byte();

@@ -1153,8 +1153,8 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     private Opcode getMod(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_MOD;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_MOD;
+        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_REM;
+        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_REM;
         throw new IllegalStateException("could not create 'pow' for: " + reference);
     }
 
