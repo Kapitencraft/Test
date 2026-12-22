@@ -32,4 +32,8 @@ public class Math {
     public static double sin(double val) {
         return java.lang.Math.sin(val);
     }
+
+    public static double pow(double base, double exponent) {
+        return java.lang.Math.pow(base, exponent);
+    }
 }

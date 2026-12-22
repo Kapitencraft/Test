@@ -53,8 +53,8 @@ public class SwitchInstruction extends CodeInstruction implements JumpableInstru
     }
 
     @Override
-    public void save(Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
-        super.save(builder, ips);
+    public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
+        super.save(index, builder, ips);
         builder.add2bArg(ips.getIp(target));
         builder.add2bArg(size);
         for (Entry entry : entries) {

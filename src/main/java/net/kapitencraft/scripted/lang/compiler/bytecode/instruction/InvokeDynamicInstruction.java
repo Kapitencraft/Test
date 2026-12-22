@@ -5,9 +5,7 @@ import net.kapitencraft.scripted.lang.exe.Opcode;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantInvokeDynamicInfo;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantMethodHandleInfo;
-import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantNameAndTypeInfo;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantObjRefInfo;
-import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 
 public class InvokeDynamicInstruction extends CodeInstruction {
     private final String methodSig;
@@ -22,8 +20,8 @@ public class InvokeDynamicInstruction extends CodeInstruction {
     }
 
     @Override
-    public void save(Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
-        super.save(builder, ips);
+    public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
+        super.save(index, builder, ips);
         ConstantObjRefInfo objRefInfo = ConstantObjRefInfo.fromSignature(methodSig);
         builder.addConstant(new ConstantInvokeDynamicInfo(
                 objRefInfo.nameAndType,

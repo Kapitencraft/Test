@@ -68,7 +68,7 @@ public enum Opcode {
     INVOKE_VIRTUAL(false, -1), INVOKE_SPECIAL(false, -1),
     INVOKE_STATIC(false, -1), INVOKE_INTERFACE(false, -1),
     INVOKE_DYNAMIC(false, -1), //used to create method handles for lambda methods
-    NEW(false, 1), NEW_ARRAY(false, 1),
+    NEW(false, 1), NEW_ARRAY(false, 1), A_NEW_ARRAY(false, 1),
     ARRAY_LENGTH(-1),
     A_THROW,
     CHECK_CAST,

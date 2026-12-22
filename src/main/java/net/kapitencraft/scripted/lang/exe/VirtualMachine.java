@@ -202,6 +202,7 @@ public class VirtualMachine {
                 if (DEBUG == DebugType.OPERATIONS) System.out.printf("[DEBUG]:%s Executing %s\n", visualStackSize(), o);
                 else if (DEBUG == DebugType.STACK) System.out.printf("[DEBUG]: %15s %s\n", o, getStackSnapshot());
                 switch (o) {
+                    case NOP -> {} //do literally nothing
                     //region flow-control
                     case POP -> stackIndex--; //pops the highest stack element
                     case POP_2 -> stackIndex -= 2; //pops the 2 highest stack elements
@@ -247,10 +248,9 @@ public class VirtualMachine {
                         stack[stackIndex - 1] = stack[stackIndex - 2];
                         stack[stackIndex - 2] = temp;
                     }
-                    case JUMP -> ip = read2Byte();
-                    case JUMP_IF_FALSE -> {
-                        if (!(boolean) pop()) ip = read2Byte();
-                        else ip += 2;
+                    case GOTO -> {
+                        int idx = ip;
+                        ip = idx + read2Byte();
                     }
                     case RETURN -> {
                         if (--callStackTop > 0) {
@@ -265,16 +265,116 @@ public class VirtualMachine {
                             break func;
                     }
                     case IF_A_COMP_EQ -> {
-                        int offset = read2Byte();
                         if (pop() == pop()) {
+                            int offset = read2Byte();
                             ip += offset - 2; //relative to the IP of this instruction
-                        }
+                        } else
+                            ip += 2;
                     }
                     case IF_A_COMP_NE -> {
-                        int offset = read2Byte();
                         if (pop() != pop()) {
+                            int offset = read2Byte();
                             ip += offset - 2; //relative to the IP of this instruction
-                        }
+                        } else
+                            ip += 2;
+                    }
+                    case IF_NULL -> {
+                        if (pop() == null) {
+                            int offset = read2Byte();
+                            ip += offset - 2; //relative to the IP of this instruction
+                        } else
+                            ip += 2;
+                    }
+                    case IF_NON_NULL -> {
+                        if (pop() != null) {
+                            int offset = read2Byte();
+                            ip += offset - 2; //relative to the IP of this instruction
+                        } else
+                            ip += 2;
+                    }
+                    case IF_I_COMP_EQ -> {
+                        if (((int) pop()) == ((int) pop())) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_I_COMP_NE -> {
+                        if (((int) pop()) != ((int) pop())) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_I_COMP_LE -> {
+                        if (((int) pop()) > ((int) pop())) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_I_COMP_GE -> {
+                        if (((int) pop()) < ((int) pop())) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_I_COMP_LT -> {
+                        if (((int) pop()) >= ((int) pop())) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_I_COMP_GT -> {
+                        if (((int) pop()) <= ((int) pop())) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_EQ -> {
+                        if (((int) pop()) == 0) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_NE -> {
+                        if (((int) pop()) != 0) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_LE -> {
+                        if (((int) pop()) <= 0) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_GE -> {
+                        if (((int) pop()) >= 0) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_LT -> {
+                        if (((int) pop()) < 0) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
+                    }
+                    case IF_GT -> {
+                        if (((int) pop()) > 0) {
+                            int offset = read2Byte();
+                            ip += offset - 2;
+                        } else
+                            ip += 2;
                     }
                     //endregion
                     case TRACE -> {
@@ -381,13 +481,12 @@ public class VirtualMachine {
                         ScriptedClass reference = info.parse();
                         push(new DynamicClassInstance(reference));
                     }
-                    case SLICE -> slice();
                     //region local vars
                     case I_LOAD, L_LOAD, D_LOAD, F_LOAD, A_LOAD -> get(readByte());
-                    case I_LOAD0, D_LOAD0, F_LOAD0, A_LOAD0 -> get(0);
-                    case I_LOAD1, D_LOAD1, F_LOAD1, A_LOAD1 -> get(1);
-                    case I_LOAD2, D_LOAD2, F_LOAD2, A_LOAD2 -> get(2);
-                    case I_LOAD3, D_LOAD3, F_LOAD3, A_LOAD3 -> get(3);
+                    case I_LOAD0, L_LOAD0, D_LOAD0, F_LOAD0, A_LOAD0 -> get(0);
+                    case I_LOAD1, L_LOAD1, D_LOAD1, F_LOAD1, A_LOAD1 -> get(1);
+                    case I_LOAD2, L_LOAD2, D_LOAD2, F_LOAD2, A_LOAD2 -> get(2);
+                    case I_LOAD3, L_LOAD3, D_LOAD3, F_LOAD3, A_LOAD3 -> get(3);
                     case I_STORE, L_STORE, D_STORE, F_STORE, A_STORE -> assign(readByte());
                     case I_STORE0, L_STORE0, D_STORE0, F_STORE0, A_STORE0 -> assign(0);
                     case I_STORE1, L_STORE1, D_STORE1, F_STORE1, A_STORE1 -> assign(1);
@@ -408,18 +507,10 @@ public class VirtualMachine {
                     case F_0 -> push(0f);
                     case F_1 -> push(1f);
                     case F_2 -> push(2f);
-                    case BI_PUSH -> push(owner.<ConstantIntegerInfo>getConstant(read2Byte()).value());
-                    case D_CONST -> push(owner.<ConstantDoubleInfo>getConstant(read2Byte()).value());
-                    case F_CONST -> push(owner.<ConstantFloatInfo>getConstant(read2Byte()).value());
-                    case S_CONST ->
-                            push(NativeClassLoader.wrapString(owner.<ConstantStringInfo>getConstant(read2Byte()).string().value()));
+                    case BI_PUSH -> push(readByte());
+                    case SI_PUSH -> push(read2Byte());
+                    case LDC, LDC_W -> push(owner.<LoadableCPEntry>getConstant(read2Byte()).load());
                     //endregion
-                    case CONCENTRATION -> {
-                        Object object = pop();
-                        String obj = (String) ((NativeClassInstance) pop()).getObject();
-
-                        push(NativeClassLoader.wrapString(obj + object));
-                    }
                     //region algebra
                     case I_INC -> { //index, const
                         int idx = readByte();
@@ -431,29 +522,25 @@ public class VirtualMachine {
                         int val1 = (int) pop();
                         push(val1 << val2);
                     }
-                    case I_SH_R -> {
+                    case I_SH_R, I_USH_R -> {
                         int val2 = (int) pop();
                         int val1 = (int) pop();
                         push(val1 >> val2);
                     }
+                    case L_SH_L -> {
+                        long val2 = (long) pop();
+                        long val1 = (long) pop();
+                        push(val1 << val2);
+                    }
+                    case L_SH_R, L_USH_R -> {
+                        long val2 = (long) pop();
+                        long val1 = (long) pop();
+                        push(val1 >> val2);
+                    }
                     case I_NEGATION -> push(-(int) pop());
+                    case L_NEGATION -> push(-(long) pop());
                     case D_NEGATION -> push(-(double) pop());
                     case F_NEGATION -> push(-(float) pop());
-                    case I_POW -> {
-                        int value2 = (int) pop();
-                        int value1 = (int) pop();
-                        push((int) Math.pow(value1, value2));
-                    }
-                    case D_POW -> {
-                        double value2 = (double) pop();
-                        double value1 = (double) pop();
-                        push(Math.pow(value1, value2));
-                    }
-                    case F_POW -> {
-                        float value2 = (float) pop();
-                        float value1 = (float) pop();
-                        push((float) Math.pow(value1, value2));
-                    }
                     case I_AND -> {
                         int value2 = (int) pop();
                         int value1 = (int) pop();
@@ -586,12 +673,24 @@ public class VirtualMachine {
                     }
                     //endregion
                     //region array
+                    case NEW_ARRAY -> {
+                        int length = (int) pop();
+                        push(switch (readByte()) {
+                            case 4 -> new boolean[length];
+                            case 5 -> new char[length];
+                            case 6 -> new float[length];
+                            case 7 -> new double[length];
+                            case 8 -> new byte[length];
+                            case 9 -> new short[length];
+                            case 10 -> new int[length];
+                            case 11 -> new long[length];
+                            default -> throw new IllegalArgumentException("unknown array type");
+                        });
+                    }
+                    case A_NEW_ARRAY -> {
+                        push(new Object[(int) pop()]);
+                    }
                     case ARRAY_LENGTH -> push(arrayLength(pop()));
-                    case IA_NEW -> push(new int[(int) pop()]);
-                    case DA_NEW -> push(new double[(int) pop()]);
-                    case CA_NEW -> push(new char[(int) pop()]);
-                    case FA_NEW -> push(new float[(int) pop()]);
-                    case RA_NEW -> push(new Object[(int) pop()]);
                     case IA_LOAD -> push(((int[]) pop())[(int) pop()]);
                     case DA_LOAD -> push(((double[]) pop())[(int) pop()]);
                     case CA_LOAD -> push(((char[]) pop())[(int) pop()]);
@@ -617,6 +716,21 @@ public class VirtualMachine {
                         int idx = (int) pop();
                         ((float[]) pop())[idx] = val;
                     }
+                    case LA_STORE -> {
+                        long val = (long) pop();
+                        int idx = (int) pop();
+                        ((long[]) pop())[idx] = val;
+                    }
+                    case BA_STORE -> {
+                        byte val = (byte) pop();
+                        int idx = (int) pop();
+                        ((byte[]) pop())[idx] = val;
+                    }
+                    case SA_STORE -> {
+                        short val = (short) pop();
+                        int idx = (int) pop();
+                        ((short[]) pop())[idx] = val;
+                    }
                     case AA_STORE -> {
                         Object val = pop();
                         int idx = (int) pop();
@@ -624,68 +738,28 @@ public class VirtualMachine {
                     }
                     //endregion
                     //region compare
-                    case NEQUAL -> push(pop() != pop());
-                    case I_GEQUAL -> {
-                        int value2 = (int) pop();
-                        int value1 = (int) pop();
-                        push(value1 >= value2);
+                    case F_CMP_G, F_CMP_L -> {
+                        float val2 = (float) pop();
+                        float val1 = (float) pop();
+                        if (val1 == val2) {
+                            push(0);
+                        } else if (val1 > val2) {
+                            push(1);
+                        } else if (val1 < val2) {
+                            push(-1);
+                        }
                     }
-                    case D_GEQUAL -> {
-                        double value2 = (double) pop();
-                        double value1 = (double) pop();
-                        push(value1 >= value2);
+                    case D_CMP_G, D_CMP_L -> {
+                        double val2 = (double) pop();
+                        double val1 = (double) pop();
+                        if (val1 == val2) {
+                            push(0);
+                        } else if (val1 > val2) {
+                            push(1);
+                        } else if (val1 < val2) {
+                            push(-1);
+                        }
                     }
-                    case F_GEQUAL -> {
-                        float value2 = (float) pop();
-                        float value1 = (float) pop();
-                        push(value1 >= value2);
-                    }
-                    case I_LEQUAL -> {
-                        int value2 = (int) pop();
-                        int value1 = (int) pop();
-                        push(value1 <= value2);
-                    }
-                    case D_LEQUAL -> {
-                        double value2 = (double) pop();
-                        double value1 = (double) pop();
-                        push(value1 <= value2);
-                    }
-                    case F_LEQUAL -> {
-                        float value2 = (float) pop();
-                        float value1 = (float) pop();
-                        push(value1 <= value2);
-                    }
-                    case I_GREATER -> {
-                        int value2 = (int) pop();
-                        int value1 = (int) pop();
-                        push(value1 > value2);
-                    }
-                    case D_GREATER -> {
-                        double value2 = (double) pop();
-                        double value1 = (double) pop();
-                        push(value1 > value2);
-                    }
-                    case F_GREATER -> {
-                        float value2 = (float) pop();
-                        float value1 = (float) pop();
-                        push(value1 > value2);
-                    }
-                    case I_LESSER -> {
-                        int value2 = (int) pop();
-                        int value1 = (int) pop();
-                        push(value1 < value2);
-                    }
-                    case D_LESSER -> {
-                        double value2 = (double) pop();
-                        double value1 = (double) pop();
-                        push(value1 < value2);
-                    }
-                    case F_LESSER -> {
-                        float value2 = (float) pop();
-                        float value1 = (float) pop();
-                        push(value1 < value2);
-                    }
-                    case NOT -> push(!(boolean) pop());
                     //endregion
                     //region conversion
                     case I2L -> push((long) (int) pop());
@@ -704,7 +778,7 @@ public class VirtualMachine {
                     case I2C -> push((char) (int) pop());
                     case I2S -> push((short) (int) pop());
                     //endregion
-                    case SWITCH -> {
+                    case LOOKUP_SWITCH -> {
                         int entry = (int) pop();
                         int defaultPos = read2Byte();
                         int size = read2Byte();
@@ -731,6 +805,9 @@ public class VirtualMachine {
                             if (DEBUG == DebugType.OPERATIONS)
                                 System.out.printf("[DEBUG]:%s Default Switch Branch\n", visualStackSize());
                         }
+                    }
+                    case TABLE_SWITCH -> {
+
                     }
                     //region object IO
                     case GET_FIELD -> {
@@ -871,28 +948,6 @@ public class VirtualMachine {
         System.out.printf("Caused by: %s\n", exception.getField("msg"));
         stackTrace.forEach(System.out::println);
         return false;
-    }
-
-    private static <T> void slice() {
-        Integer rawInterval = (Integer) pop();
-        Integer rawEnd = (Integer) pop();
-        Integer rawStart = (Integer) pop();
-        T[] array = (T[]) pop();
-        int interval = rawInterval != null ? rawInterval : 1;
-        int min = rawStart != null ? rawStart : interval < 0 ? array.length : 0;
-        int max = rawEnd != null ? rawEnd : interval < 0 ? 0 : array.length;
-        if (min > max) {
-            if (!handleException(createException(VarTypeManager.ARITHMETIC_EXCEPTION, "slice min must be less than max"))) {
-                return;
-            }
-        }
-        T[] out = (T[]) new Object[(max - min) / interval];
-        int index = 0;
-        for (int i = min; i < max; i += interval) {
-            out[index] = array[i];
-            index++;
-        }
-        push(out);
     }
 
     private static int arrayLength(Object o) {

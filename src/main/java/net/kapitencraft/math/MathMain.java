@@ -26,13 +26,13 @@ public class MathMain {
         List<Integer> list = new ArrayList<>();
         list.add(x);
         while (!list.isEmpty()) {
-            int i = list.get(0);
-            list.remove(0);
+            int i = list.getFirst();
+            list.removeFirst();
             if (istPrim(i)) map.put(i, Objects.requireNonNullElse(map.get(i), 0) + 1);
             else {
                 List<Integer> l = alleTeiler(i);
-                list.add(l.get(0));
-                list.add(i / l.get(0));
+                list.add(l.getFirst());
+                list.add(i / l.getFirst());
             }
         }
         return map;

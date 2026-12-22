@@ -13,8 +13,8 @@ public class LocalInstruction extends CodeInstruction {
     }
 
     @Override
-    public void save(Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
-        super.save(builder, ips);
+    public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
+        super.save(index, builder, ips);
         builder.addArg(id);
     }
 

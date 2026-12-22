@@ -13,7 +13,7 @@ public class TraceDebugInstruction extends CodeInstruction {
     }
 
     @Override
-    public void save(Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
+    public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
         builder.addTraceDebug(locals);
     }
 

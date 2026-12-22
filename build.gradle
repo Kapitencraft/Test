@@ -63,7 +63,7 @@ tasks.register('testNetwork', JavaExec) {
     classpath = sourceSets.network.runtimeClasspath
 
     systemProperty("curseforgeAuth", getProperty("curseforgeAuth"))
-    systemProperty("dcWebhook", getProperty("dcWebhook"))
+    systemProperty("dcWebhook", getProperty("dcTestWebhook"))
     args = []
 }
 

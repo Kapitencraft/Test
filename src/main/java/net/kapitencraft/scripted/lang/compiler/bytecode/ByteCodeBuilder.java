@@ -6,6 +6,8 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.optimize.BytecodeOptimiz
 import net.kapitencraft.scripted.lang.exe.Opcode;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.IntegerConstantInstruction;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantUtf8Info;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.LoadableCPEntry;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 
@@ -24,8 +26,7 @@ public class ByteCodeBuilder {
         add(switch (opcode) {
             case POP -> CodeInstruction.POP;
             case POP_2 -> CodeInstruction.POP_2;
-            case INVOKE_STATIC, INVOKE_VIRTUAL, JUMP, JUMP_IF_FALSE,
-                 D_CONST, F_CONST, I_CONST, S_CONST, SWITCH, TRACE -> throw new IllegalStateException("missing required arguments for " + opcode + " instruction");
+            case INVOKE_STATIC, INVOKE_VIRTUAL, TRACE -> throw new IllegalStateException("missing required arguments for " + opcode + " instruction");
             default -> new CodeInstruction(opcode);
         });
     }
@@ -44,12 +45,12 @@ public class ByteCodeBuilder {
 
     public int addJump() {
         int i = instructions.size();
-        add(new JumpInstruction(Opcode.JUMP));
+        add(new JumpInstruction(Opcode.GOTO));
         return i;
     }
 
     public void addJump(int target) {
-        JumpInstruction i = new JumpInstruction(Opcode.JUMP);
+        JumpInstruction i = new JumpInstruction(Opcode.GOTO);
         i.setTarget(target);
         instructions.add(i);
     }
@@ -60,10 +61,16 @@ public class ByteCodeBuilder {
         return i;
     }
 
-    public void addJumpIfFalse(int target) {
-        JumpInstruction i = new JumpInstruction(Opcode.JUMP_IF_FALSE);
-        i.setTarget(target);
-        instructions.add(i);
+    public void addConditionalGoto(Opcode conditionCode, int returnIP) {
+        JumpInstruction jI = new JumpInstruction(conditionCode);
+        jI.setTarget(returnIP);
+        this.add(jI);
+    }
+
+    public int addConditionalGoto(Opcode conditionCode) {
+        int i = instructions.size();
+        add(new JumpInstruction(conditionCode));
+        return i;
     }
 
     public void patchJumpToCurrent(int jumpIdx) {
@@ -129,7 +136,11 @@ public class ByteCodeBuilder {
             //}
         }
         IpContainer container = gatherStartIndexes();
-        this.instructions.forEach(instruction -> instruction.save(builder, container));
+        List<Instruction> instructionList = this.instructions;
+        for (int i = 0; i < instructionList.size(); i++) {
+            Instruction instruction = instructionList.get(i);
+            instruction.save(i, builder, container);
+        }
     }
 
     public void registerLocal(int i, ClassReference type, String lexeme) {
@@ -162,6 +173,32 @@ public class ByteCodeBuilder {
 
     public void optimize() {
         BytecodeOptimizer.INSTANCE.optimize(this.instructions);
+    }
+
+    public void addByteConstant(int i) {
+        this.add(new PushByteInstruction(i));
+    }
+
+    public void addLoadable(LoadableCPEntry loadable) {
+        Instruction i;
+        if (this.instructions.size() >= 255) {
+            i = new LDCWideInstruction(loadable);
+        } else
+            i = new LDCInstruction(loadable);
+        this.add(i);
+    }
+
+    //that got a lot worse
+    public void addNot() {
+        int initialJump = this.addConditionalGoto(Opcode.IF_NE);
+        this.addSimple(Opcode.I_1);
+        int outJump = this.addJump();
+
+        this.patchJumpToCurrent(initialJump);
+        this.addSimple(Opcode.I_0);
+
+        this.patchJumpToCurrent(outJump);
+        this.addSimple(Opcode.I_RETURN);
     }
 
     public static class IpContainer {

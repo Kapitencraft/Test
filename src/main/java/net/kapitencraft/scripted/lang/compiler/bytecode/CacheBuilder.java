@@ -2,10 +2,7 @@ package net.kapitencraft.scripted.lang.compiler.bytecode;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.IncrementIntVarInstruction;
-import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.InvokeDynamicInstruction;
-import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.SwitchInstruction;
-import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.TraceDebugInstruction;
+import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.*;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.DoubleConstantInstruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.FloatConstantInstruction;
 import net.kapitencraft.scripted.lang.exe.Opcode;
@@ -19,6 +16,7 @@ import net.kapitencraft.scripted.lang.holder.ast.Stmt;
 import net.kapitencraft.scripted.lang.holder.ast.SwitchKey;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
+import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantStringInfo;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.scripted.lang.holder.token.TokenType;
@@ -28,10 +26,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.annotation.RetentionPolicy;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 import java.util.function.Consumer;
 
 public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
@@ -99,8 +94,8 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitIdentifierAssignExpr(Expr.IdentifierAssign expr) {
         if (expr.fieldOwner == null) {
             byte ordinal = expr.ordinal;
-            AssignOperators result = getAssignOperators(ordinal);
-            assign(expr.executor, expr.value, expr.type, result.get(), result.assign(), opcode -> {
+            AssignOperator.Entry result = getAssignOperators(ordinal, expr.retType);
+            assign(expr.executor, expr.value, expr.type, result.load, result.store, opcode -> {
                 if ((ordinal & 255) > 2)
                     byteCodeBuilder.addLocalAccess(opcode, ordinal);
                 else
@@ -125,40 +120,74 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return new Chunk.Builder(this.constantPoolBuilder);
     }
 
-    private record AssignOperators(Opcode get, Opcode assign) {
+    //region assignment
+    private record AssignOperator(Entry defaulted, Entry[] entries) {
+
+        public AssignOperator(Opcode defaultLoad, Opcode defaultStore, Entry[] entries) {
+            this(new Entry(defaultLoad, defaultStore), entries);
+        }
+
+        private record Entry(Opcode load, Opcode store) {
+        }
     }
 
-    private static @NotNull AssignOperators getAssignOperators(int ordinal) {
-        Opcode get = Opcode.GET;
-        Opcode assign = Opcode.ASSIGN;
-        switch (ordinal) {
-            case 0 -> {
-                get = Opcode.GET_0;
-                assign = Opcode.ASSIGN_0;
-            }
-            case 1 -> {
-                get = Opcode.GET_1;
-                assign = Opcode.ASSIGN_1;
-            }
-            case 2 -> {
-                get = Opcode.GET_2;
-                assign = Opcode.ASSIGN_2;
-            }
+    private static final Map<ClassReference, AssignOperator> ASSIGN_OPERATORS = Map.of(
+            VarTypeManager.INTEGER.reference(), new AssignOperator(Opcode.I_LOAD, Opcode.I_STORE,
+                    new AssignOperator.Entry[]{
+                            new AssignOperator.Entry(Opcode.I_LOAD0, Opcode.I_STORE0),
+                            new AssignOperator.Entry(Opcode.I_LOAD1, Opcode.I_STORE1),
+                            new AssignOperator.Entry(Opcode.I_LOAD2, Opcode.I_STORE2),
+                            new AssignOperator.Entry(Opcode.I_LOAD3, Opcode.I_STORE3)
+                    }),
+            VarTypeManager.FLOAT.reference(), new AssignOperator(Opcode.F_LOAD, Opcode.F_STORE,
+                    new AssignOperator.Entry[]{
+                            new AssignOperator.Entry(Opcode.F_LOAD0, Opcode.F_STORE0),
+                            new AssignOperator.Entry(Opcode.F_LOAD1, Opcode.F_STORE1),
+                            new AssignOperator.Entry(Opcode.F_LOAD2, Opcode.F_STORE2),
+                            new AssignOperator.Entry(Opcode.F_LOAD3, Opcode.F_STORE3)
+                    }),
+            VarTypeManager.DOUBLE.reference(), new AssignOperator(Opcode.D_LOAD, Opcode.D_STORE,
+                    new AssignOperator.Entry[]{
+                            new AssignOperator.Entry(Opcode.D_LOAD0, Opcode.D_STORE0),
+                            new AssignOperator.Entry(Opcode.D_LOAD1, Opcode.D_STORE1),
+                            new AssignOperator.Entry(Opcode.D_LOAD2, Opcode.D_STORE2),
+                            new AssignOperator.Entry(Opcode.D_LOAD3, Opcode.D_STORE3)
+                    })
+    );
+    private static final AssignOperator DEFAULT_OPERATOR = new AssignOperator(Opcode.A_LOAD, Opcode.A_STORE, new AssignOperator.Entry[]{
+            new AssignOperator.Entry(Opcode.A_LOAD0, Opcode.A_STORE0),
+            new AssignOperator.Entry(Opcode.A_LOAD1, Opcode.A_STORE1),
+            new AssignOperator.Entry(Opcode.A_LOAD2, Opcode.A_STORE2),
+            new AssignOperator.Entry(Opcode.A_LOAD3, Opcode.A_STORE3)
+    });
+
+    private static @NotNull CacheBuilder.AssignOperator.Entry getAssignOperators(int ordinal, ClassReference retType) {
+        AssignOperator operator = getAssignOperator(retType);
+        if (operator.entries.length > ordinal) {
+            return operator.entries[ordinal];
         }
-        return new AssignOperators(get, assign);
+        return operator.defaulted;
     }
+
+    private static @NotNull AssignOperator getAssignOperator(ClassReference retType) {
+        AssignOperator operator = ASSIGN_OPERATORS.get(retType);
+        if (operator == null)
+            return DEFAULT_OPERATOR;
+        return operator;
+    }
+    //endregion assignment
 
     @Override
     public Void visitIdentifierSpecialAssignExpr(Expr.IdentifierSpecialAssign expr) {
         if (expr.type == null) {
             int ordinal = expr.ordinal;
-            AssignOperators operators = getAssignOperators(ordinal);
+            AssignOperator.Entry operators = getAssignOperators(ordinal, expr.retType);
             if (expr.executor.is(VarTypeManager.INTEGER) && !retainExprResult) {
                 byteCodeBuilder.add(new IncrementIntVarInstruction(ordinal, expr.assignType.type() == TokenType.GROW ? 1 : -1));
                 ignoredExprResult = true;
                 return null;
             }
-            specialAssign(expr.executor, expr.assignType, operators.get(), operators.assign(), o -> {
+            specialAssign(expr.executor, expr.assignType, operators.load, operators.store, o -> {
                 if (ordinal > 2)
                     byteCodeBuilder.addLocalAccess(o, ordinal);
                 else
@@ -170,7 +199,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                         o -> byteCodeBuilder.addInfoInstruction(o, expr.type, expr.name.lexeme(), expr.name.lexeme())
                 );
             } else {
-                byteCodeBuilder.addSimple(Opcode.GET_0);
+                byteCodeBuilder.addSimple(Opcode.A_LOAD0);
                 specialAssign(expr.retType, expr.assignType, Opcode.GET_FIELD, Opcode.PUT_FIELD,
                         o -> byteCodeBuilder.addInfoInstruction(o, expr.type, expr.name.lexeme(), expr.name.lexeme())
                 );
@@ -242,22 +271,21 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             if (hadRetain) { //if the result of a binary expression is ignored, we don't need to do its calculation as it is pure without side effects
                 final ClassReference executor = expr.executor;
                 byteCodeBuilder.changeLineIfNecessary(operator);
-                Opcode opcode = switch (operator.type()) {
-                    case EQUAL -> Opcode.EQUAL;
-                    case NEQUAL -> Opcode.NEQUAL;
-                    case LEQUAL -> getLequal(executor);
-                    case GEQUAL -> getGequal(executor);
-                    case LESSER -> getLesser(executor);
-                    case GREATER -> getGreater(executor);
-                    case SUB -> getSub(executor);
-                    case ADD -> getAdd(executor);
-                    case MUL -> getMul(executor);
-                    case DIV -> getDiv(executor);
-                    case POW -> getPow(executor);
-                    case MOD -> getMod(executor);
+                switch (operator.type()) {
+                    case EQUAL -> compareEqual(executor);
+                    case NEQUAL -> compareNequal(executor);
+                    case LEQUAL -> compareLequal(executor);
+                    case GEQUAL -> compareGequal(executor);
+                    case LESSER -> compareLesser(executor);
+                    case GREATER -> compareGreater(executor);
+                    case SUB -> byteCodeBuilder.addSimple(getSub(executor));
+                    case ADD -> byteCodeBuilder.addSimple(getAdd(executor));
+                    case MUL -> byteCodeBuilder.addSimple(getMul(executor));
+                    case DIV -> byteCodeBuilder.addSimple(getDiv(executor));
+                    case POW -> raiseToPower(executor);
+                    case MOD -> byteCodeBuilder.addSimple(getMod(executor));
                     default -> throw new IllegalStateException("not an operator: " + operator);
-                };
-                byteCodeBuilder.addSimple(opcode);
+                }
             } else {
                 byteCodeBuilder.addSimple(Opcode.POP_2);
                 ignoredExprResult = true;
@@ -274,40 +302,139 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     //region comparison
-    private Opcode getComparator(TokenType type, ClassReference reference) {
-        return switch (type) {
-            case EQUAL -> Opcode.EQUAL;
-            case NEQUAL -> Opcode.NEQUAL;
-            case GREATER -> getGreater(reference);
-            case LESSER -> getLesser(reference);
-            case GEQUAL -> getGequal(reference);
-            case LEQUAL -> getLequal(reference);
-            default -> throw new IllegalArgumentException("not a comparator: " + type);
-        };
+    private void compare(TokenType type, ClassReference dataType) {
+        switch (type) {
+            case EQUAL -> compareEqual(dataType);
+            case NEQUAL -> compareNequal(dataType);
+            case LEQUAL -> compareLequal(dataType);
+            case GEQUAL -> compareGequal(dataType);
+            case LESSER -> compareLesser(dataType);
+            case GREATER -> compareGreater(dataType);
+        }
     }
 
-    private Opcode getGreater(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_GREATER;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_GREATER;
-        throw new IllegalStateException("could not create 'greater' for: " + reference);
+    private void compareEqual(ClassReference dataType) {
+        int original;
+        if (dataType.is(VarTypeManager.INTEGER)) {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_EQ);
+        } else if (dataType.is(VarTypeManager.FLOAT)) {
+            byteCodeBuilder.addSimple(Opcode.F_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_EQ);
+        } else if (dataType.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addSimple(Opcode.D_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_EQ);
+        } else {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_A_COMP_EQ);
+        }
+        byteCodeBuilder.addIntConstant(0);
+        int branch = byteCodeBuilder.addJump();
+        byteCodeBuilder.patchJumpToCurrent(original);
+        byteCodeBuilder.addIntConstant(1);
+        byteCodeBuilder.patchJumpToCurrent(branch);
     }
 
-    private Opcode getLesser(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_LESSER;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_LESSER;
-        throw new IllegalStateException("could not create 'lesser' for: " + reference);
+    private void compareNequal(ClassReference dataType) {
+        int original;
+        if (dataType.is(VarTypeManager.INTEGER)) {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_NE);
+        } else if (dataType.is(VarTypeManager.FLOAT)) {
+            byteCodeBuilder.addSimple(Opcode.F_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_NE);
+        } else if (dataType.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addSimple(Opcode.D_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_NE);
+        } else {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_A_COMP_NE);
+        }
+        byteCodeBuilder.addIntConstant(0);
+        int branch = byteCodeBuilder.addJump();
+        byteCodeBuilder.patchJumpToCurrent(original);
+        byteCodeBuilder.addIntConstant(1);
+        byteCodeBuilder.patchJumpToCurrent(branch);
     }
 
-    private Opcode getGequal(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_GEQUAL;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_GEQUAL;
-        throw new IllegalStateException("could not create 'gequal' for: " + reference);
+    private void compareLequal(ClassReference dataType) {
+        int original;
+        if (dataType.is(VarTypeManager.INTEGER)) {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_LE);
+        } else if (dataType.is(VarTypeManager.FLOAT)) {
+            byteCodeBuilder.addSimple(Opcode.F_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_LE);
+        } else if (dataType.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addSimple(Opcode.D_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_LE);
+        } else {
+            //TODO add overloads
+            throw new IllegalArgumentException("reference variable can not be used for lequal operations");
+        }
+        byteCodeBuilder.addIntConstant(0);
+        int branch = byteCodeBuilder.addJump();
+        byteCodeBuilder.patchJumpToCurrent(original);
+        byteCodeBuilder.addIntConstant(1);
+        byteCodeBuilder.patchJumpToCurrent(branch);
     }
 
-    private Opcode getLequal(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_LEQUAL;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_LEQUAL;
-        throw new IllegalStateException("could not create 'lequal' for: " + reference);
+    private void compareGequal(ClassReference dataType) {
+        int original;
+        if (dataType.is(VarTypeManager.INTEGER)) {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_GE);
+        } else if (dataType.is(VarTypeManager.FLOAT)) {
+            byteCodeBuilder.addSimple(Opcode.F_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_GE);
+        } else if (dataType.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addSimple(Opcode.D_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_GE);
+        } else {
+            //TODO add overloads
+            throw new IllegalArgumentException("reference variable can not be used for gequal operations");
+        }
+        byteCodeBuilder.addIntConstant(0);
+        int branch = byteCodeBuilder.addJump();
+        byteCodeBuilder.patchJumpToCurrent(original);
+        byteCodeBuilder.addIntConstant(1);
+        byteCodeBuilder.patchJumpToCurrent(branch);
+    }
+
+    private void compareLesser(ClassReference dataType) {
+        int original;
+        if (dataType.is(VarTypeManager.INTEGER)) {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_LT);
+        } else if (dataType.is(VarTypeManager.FLOAT)) {
+            byteCodeBuilder.addSimple(Opcode.F_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_LT);
+        } else if (dataType.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addSimple(Opcode.D_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_LT);
+        } else {
+            //TODO add overloads
+            throw new IllegalArgumentException("reference variable can not be used for lequal operations");
+        }
+        byteCodeBuilder.addIntConstant(0);
+        int branch = byteCodeBuilder.addJump();
+        byteCodeBuilder.patchJumpToCurrent(original);
+        byteCodeBuilder.addIntConstant(1);
+        byteCodeBuilder.patchJumpToCurrent(branch);
+    }
+
+    private void compareGreater(ClassReference dataType) {
+        int original;
+        if (dataType.is(VarTypeManager.INTEGER)) {
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_GT);
+        } else if (dataType.is(VarTypeManager.FLOAT)) {
+            byteCodeBuilder.addSimple(Opcode.F_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_GT);
+        } else if (dataType.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addSimple(Opcode.D_CMP_G);
+            original = byteCodeBuilder.addConditionalGoto(Opcode.IF_GT);
+        } else {
+            //TODO add overloads
+            throw new IllegalArgumentException("reference variable can not be used for lequal operations");
+        }
+        byteCodeBuilder.addIntConstant(0);
+        int branch = byteCodeBuilder.addJump();
+        byteCodeBuilder.patchJumpToCurrent(original);
+        byteCodeBuilder.addIntConstant(1);
+        byteCodeBuilder.patchJumpToCurrent(branch);
     }
 
     //endregion
@@ -358,18 +485,18 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             cache(expr.entries[i + 1]);
             byteCodeBuilder.addSimple(Opcode.DUP_X1);
             byteCodeBuilder.changeLineIfNecessary(expr.types[i]);
-            byteCodeBuilder.addSimple(getComparator(expr.types[i].type(), expr.dataType));
+            compare(expr.types[i].type(), expr.dataType);
             jumps.add(byteCodeBuilder.addJumpIfFalse());
         }
         cache(expr.entries[expr.entries.length - 1]);
         Token token = expr.types[expr.types.length - 1];
         byteCodeBuilder.changeLineIfNecessary(token);
-        byteCodeBuilder.addSimple(getComparator(token.type(), expr.dataType));
+        compare(token.type(), expr.dataType);
 
         int jump = byteCodeBuilder.addJump();
         jumps.forEach(byteCodeBuilder::patchJumpToCurrent);
         byteCodeBuilder.addSimple(Opcode.POP); //necessary to remove the unused DUPed parameter
-        byteCodeBuilder.addSimple(Opcode.FALSE);
+        byteCodeBuilder.addByteConstant(0);
         byteCodeBuilder.patchJumpToCurrent(jump);
         return null;
     }
@@ -436,16 +563,15 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             byteCodeBuilder.addInfoInstruction(Opcode.GET_FIELD, expr.executor, expr.name.lexeme(), expr.name.lexeme());
             cacheRetained(expr.value);
             byteCodeBuilder.changeLineIfNecessary(expr.assignType);
-            Opcode opcode = switch (type) {
-                case ADD_ASSIGN -> getAdd(retType);
-                case SUB_ASSIGN -> getSub(retType);
-                case MUL_ASSIGN -> getMul(retType);
-                case DIV_ASSIGN -> getDiv(retType);
-                case POW_ASSIGN -> getPow(retType);
-                case MOD_ASSIGN -> getMod(retType);
+            switch (type) {
+                case ADD_ASSIGN -> byteCodeBuilder.addSimple(getAdd(retType));
+                case SUB_ASSIGN -> byteCodeBuilder.addSimple(getSub(retType));
+                case MUL_ASSIGN -> byteCodeBuilder.addSimple(getMul(retType));
+                case DIV_ASSIGN -> byteCodeBuilder.addSimple(getDiv(retType));
+                case POW_ASSIGN -> raiseToPower(retType);
+                case MOD_ASSIGN -> byteCodeBuilder.addSimple(getMod(retType));
                 default -> throw new IllegalArgumentException("not a assign type: " + type);
             };
-            byteCodeBuilder.addSimple(opcode);
         } else {
             cacheRetained(expr.value);
             byteCodeBuilder.changeLineIfNecessary(expr.assignType);
@@ -485,16 +611,15 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             Opcode load = getArrayLoad(retType);
             byteCodeBuilder.addSimple(load);
             byteCodeBuilder.changeLineIfNecessary(expr.assignType);
-            Opcode opcode = switch (type) {
-                case ADD_ASSIGN -> getAdd(retType);
-                case SUB_ASSIGN -> getSub(retType);
-                case MUL_ASSIGN -> getMul(retType);
-                case DIV_ASSIGN -> getDiv(retType);
-                case POW_ASSIGN -> getPow(retType);
-                case MOD_ASSIGN -> getMod(retType);
+            switch (type) {
+                case ADD_ASSIGN -> byteCodeBuilder.addSimple(getAdd(retType));
+                case SUB_ASSIGN -> byteCodeBuilder.addSimple(getSub(retType));
+                case MUL_ASSIGN -> byteCodeBuilder.addSimple(getMul(retType));
+                case DIV_ASSIGN -> byteCodeBuilder.addSimple(getDiv(retType));
+                case POW_ASSIGN -> raiseToPower(retType);
+                case MOD_ASSIGN -> byteCodeBuilder.addSimple(getMod(retType));
                 default -> throw new IllegalStateException("unknown assign type: " + type);
             };
-            byteCodeBuilder.addSimple(opcode);
         } else {
             cache(expr.object);
             cache(expr.index);
@@ -533,10 +658,6 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitStaticSpecialExpr(Expr.StaticSpecial expr) {
         String id = VarTypeManager.getClassName(expr.target.get());
 
-        ClassReference reference = expr.executor;
-        byteCodeBuilder.addSimple(expr.assignType.type() == TokenType.GROW ?
-                getPlusOne(reference) : getMinusOne(reference));
-
         specialAssign(expr.executor, expr.assignType, Opcode.GET_STATIC, Opcode.PUT_STATIC,
                 o -> byteCodeBuilder.addStringInstruction(o, id)
         );
@@ -547,10 +668,9 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitArraySpecialExpr(Expr.ArraySpecial expr) {
         ClassReference reference = expr.executor;
         byteCodeBuilder.changeLineIfNecessary(expr.assignType);
-        Opcode opcode = expr.assignType.type() == TokenType.GROW ?
-                getPlusOne(reference) : getMinusOne(reference);
+        Opcode opcode = getPlusOne(reference);
         byteCodeBuilder.addSimple(opcode);
-        Opcode add = getAdd(reference);
+        Opcode add = expr.assignType.type() == TokenType.GROW ? getAdd(reference) : getSub(reference);
         byteCodeBuilder.addSimple(add);
         cache(expr.index);
         cache(expr.object);
@@ -558,14 +678,14 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return null;
     }
 
+    //region special assign
     private void specialAssign(ClassReference reference, Token token, Opcode get, Opcode set, Consumer<Opcode> instructionSink) {
         instructionSink.accept(get);
         byteCodeBuilder.changeLineIfNecessary(token);
-        Opcode o = token.type() == TokenType.GROW ?
-                getPlusOne(reference) : getMinusOne(reference);
+        Opcode o = getPlusOne(reference);
         byteCodeBuilder.addSimple(o);
-        Opcode add = getAdd(reference);
-        byteCodeBuilder.addSimple(add);
+        Opcode combine = token.type() == TokenType.GROW ? getAdd(reference) : getSub(reference);
+        byteCodeBuilder.addSimple(combine);
         if (retainExprResult) {
             byteCodeBuilder.addSimple(Opcode.DUP); //duplicate value to emit it onto the object stack
         } else
@@ -573,16 +693,10 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         instructionSink.accept(set);
     }
 
-    //region special assign
-    private Opcode getMinusOne(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_M1;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_M1;
-        throw new IllegalStateException();
-    }
-
     private Opcode getPlusOne(ClassReference reference) {
         if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_1;
         if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_1;
+        if (reference.is(VarTypeManager.FLOAT)) return Opcode.F_1;
         throw new IllegalStateException("");
     }
     //endregion
@@ -678,10 +792,10 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         Object value = literal.value();
         if (scriptedClass == VarTypeManager.DOUBLE) {
             double v = (double) value;
-            if (v == 1d) {
+            if (v == 0d) {
+                byteCodeBuilder.addSimple(Opcode.D_0);
+            } else if (v == 1d) {
                 byteCodeBuilder.addSimple(Opcode.D_1);
-            } else if (v == -1d) {
-                byteCodeBuilder.addSimple(Opcode.D_M1);
             } else {
                 byteCodeBuilder.add(new DoubleConstantInstruction(v));
             }
@@ -689,22 +803,24 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             int v = (int) value;
             byteCodeBuilder.addIntConstant(v);
         } else if (VarTypeManager.STRING.is(scriptedClass)) {
-            byteCodeBuilder.addStringInstruction(Opcode.S_CONST, ((String) value));
+            byteCodeBuilder.addLoadable(ConstantStringInfo.create((String) value));
         } else if (VarTypeManager.FLOAT.is(scriptedClass)) {
             float v = (float) value;
-            if (v == 1f) {
+            if (v == 0f) {
+                byteCodeBuilder.addSimple(Opcode.F_0);
+            } else if (v == 1f) {
                 byteCodeBuilder.addSimple(Opcode.F_1);
-            } else if (v == -1f) {
-                byteCodeBuilder.addSimple(Opcode.F_M1);
+            } else if (v == 2f) {
+                byteCodeBuilder.addSimple(Opcode.F_2);
             } else {
                 byteCodeBuilder.add(new FloatConstantInstruction(v));
             }
         } else if (VarTypeManager.BOOLEAN.is(scriptedClass)) {
             boolean b = (boolean) value;
             if (b) {
-                byteCodeBuilder.addSimple(Opcode.TRUE);
+                byteCodeBuilder.addByteConstant(1);
             } else {
-                byteCodeBuilder.addSimple(Opcode.FALSE);
+                byteCodeBuilder.addByteConstant(0);
             }
         }
         return null;
@@ -720,8 +836,12 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             byteCodeBuilder.addIntConstant(expr.obj.length);
         }
         byteCodeBuilder.changeLineIfNecessary(expr.keyword);
-        Opcode opcode = getArrayNew(expr.compoundType);
-        byteCodeBuilder.addSimple(opcode);
+        int arrayType = getArrayNew(expr.compoundType);
+        if (arrayType > -1) {
+            byteCodeBuilder.add(new NewArrayInstruction(arrayType));
+        } else {
+            byteCodeBuilder.addClassInfoInstruction(Opcode.A_NEW_ARRAY, expr.compoundType);
+        }
         //builder.injectString(VarTypeManager.getClassName(expr.compoundType().get()));
         Expr[] objects = expr.obj;
         Opcode store = getArrayStore(expr.compoundType);
@@ -749,14 +869,14 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         switch (expr.operator.type()) {
             case XOR -> {
                 cache(expr.right);
-                byteCodeBuilder.addSimple(Opcode.NOT);
+                byteCodeBuilder.addNot();
                 int jumpRPatch = byteCodeBuilder.addJump();
                 byteCodeBuilder.patchJumpToCurrent(jumpPatch);
                 cache(expr.right);
                 byteCodeBuilder.patchJumpToCurrent(jumpRPatch);
             }
             case OR -> {
-                byteCodeBuilder.addSimple(Opcode.TRUE);
+                byteCodeBuilder.addByteConstant(1);
                 int jumpRPatch = byteCodeBuilder.addJump();
                 byteCodeBuilder.patchJumpToCurrent(jumpPatch);
                 cache(expr.right);
@@ -766,7 +886,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 cache(expr.right);
                 int jumpRPatch = byteCodeBuilder.addJump();
                 byteCodeBuilder.patchJumpToCurrent(jumpPatch);
-                byteCodeBuilder.addSimple(Opcode.FALSE);
+                byteCodeBuilder.addByteConstant(0);
                 byteCodeBuilder.patchJumpToCurrent(jumpRPatch);
             }
         }
@@ -786,7 +906,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             Token operator = expr.operator;
             byteCodeBuilder.changeLineIfNecessary(operator);
             if (operator.type() == TokenType.NOT) {
-                byteCodeBuilder.addSimple(Opcode.NOT);
+                byteCodeBuilder.addNot();
             } else {
                 Opcode neg = getNeg(expr.executor);
                 byteCodeBuilder.addSimple(neg);
@@ -804,11 +924,11 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 if (expr.isStatic) {
                     byteCodeBuilder.addInfoInstruction(Opcode.GET_STATIC, expr.type, expr.name.lexeme(), expr.name.lexeme());
                 } else {
-                    byteCodeBuilder.addSimple(Opcode.GET_0);
+                    byteCodeBuilder.addSimple(Opcode.A_LOAD0);
                     byteCodeBuilder.addInfoInstruction(Opcode.GET_FIELD, expr.type, expr.name.lexeme(), expr.name.lexeme());
                 }
             } else
-                getVar(expr.ordinal);
+                getVar(expr.ordinal, getAssignOperator(expr.retType));
         } else
             ignoredExprResult = true;
         return null;
@@ -894,11 +1014,21 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             retainExprResult = true;
             byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
             cache(stmt.value);
-            byteCodeBuilder.addSimple(Opcode.RETURN_ARG);
+            byteCodeBuilder.addSimple(getReturn(stmt.value.retType()));
         } else {
             byteCodeBuilder.addSimple(Opcode.RETURN);
         }
         return null;
+    }
+
+    private Opcode getReturn(ClassReference classReference) {
+        if (classReference.is(VarTypeManager.INTEGER))
+            return Opcode.I_RETURN;
+        if (classReference.is(VarTypeManager.DOUBLE))
+            return Opcode.D_RETURN;
+        if (classReference.is(VarTypeManager.FLOAT))
+            return Opcode.F_RETURN;
+        return Opcode.A_RETURN;
     }
 
     @Override
@@ -906,7 +1036,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         retainExprResult = true;
         cache(stmt.value);
         byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
-        byteCodeBuilder.addSimple(Opcode.THROW);
+        byteCodeBuilder.addSimple(Opcode.A_THROW);
         return null;
     }
 
@@ -923,7 +1053,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitWhileStmt(Stmt.While stmt) {
         retainExprResult = true;
         byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
-        int[] index = new int[] {0};
+        int[] index = new int[]{0};
         cacheLoop(() -> {
             index[0] = byteCodeBuilder.size();
             cache(stmt.condition);
@@ -949,7 +1079,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitForStmt(Stmt.For stmt) {
         byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
         cache(stmt.init); //synthesize initializer
-        int[] incrementIdx = new int[] {0};
+        int[] incrementIdx = new int[]{0};
         cacheLoop(() -> cache(stmt.condition), () -> {
             cache(stmt.body); //synthesize loop body
             retainExprResult = false;
@@ -980,19 +1110,20 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         byteCodeBuilder.addSimple(Opcode.I_0);//create iteration variable
         byteCodeBuilder.registerLocal(stmt.baseVar + 1, VarTypeManager.INTEGER.reference(), "$i");
         int baseVarIndex = stmt.baseVar;
-        int[] incrementIdx = new int[] {0};
+        int[] incrementIdx = new int[]{0};
+
+        AssignOperator intAssignOperators = ASSIGN_OPERATORS.get(VarTypeManager.INTEGER.reference());
 
         cacheLoop(() -> {
             //region condition
-            getVar(baseVarIndex + 1); //get iteration var
-            getVar(baseVarIndex); //get array var
+            getVar(baseVarIndex + 1, intAssignOperators); //get iteration var
+            getVar(baseVarIndex, DEFAULT_OPERATOR); //get array var
             byteCodeBuilder.addSimple(Opcode.ARRAY_LENGTH); //get length of array
-            byteCodeBuilder.addSimple(Opcode.I_LESSER); //check if iteration var is less than the length of the array
             //endregion
         }, () -> {
             //region load iteration object
-            getVar(baseVarIndex + 1); //load iteration var
-            getVar(baseVarIndex); //load array var
+            getVar(baseVarIndex + 1, intAssignOperators); //load iteration var
+            getVar(baseVarIndex, DEFAULT_OPERATOR); //load array var
             byteCodeBuilder.addSimple(getArrayLoad(stmt.type));  //create entry var by loading array element
             byteCodeBuilder.registerLocal(stmt.baseVar + 2, stmt.type, stmt.name.lexeme());
             //endregion
@@ -1003,10 +1134,10 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             incrementIdx[0] = byteCodeBuilder.size();
             //region increase iteration var
             int increase = byteCodeBuilder.size();
-            getVar(baseVarIndex + 1); //get iteration var
+            getVar(baseVarIndex + 1, intAssignOperators); //get iteration var
             byteCodeBuilder.addSimple(Opcode.I_1); //load 1
             byteCodeBuilder.addSimple(Opcode.I_ADD); //add 1 to the iteration var
-            assignVar(baseVarIndex + 1);
+            assignVar(baseVarIndex + 1, intAssignOperators);
             //endregion
 
         });
@@ -1016,7 +1147,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     private void cacheLoop(Runnable condition, Runnable body) {
-        int insertJumpIndex  = byteCodeBuilder.addJump();
+        int insertJumpIndex = byteCodeBuilder.addJump();
         int returnIP = byteCodeBuilder.size();
         loops.push(new Loop()); //push loop for continue & break entries
         body.run();
@@ -1024,8 +1155,8 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         retainExprResult = true;
         ignoredExprResult = false;
         condition.run();
-        byteCodeBuilder.addSimple(Opcode.NOT);
-        byteCodeBuilder.addJumpIfFalse(returnIP);
+        byteCodeBuilder.addNot();
+        byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_LT, returnIP);
     }
 
     @Override
@@ -1046,7 +1177,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     @Override
-    public Void visitTryStmt(Stmt.Try stmt) {
+    public Void visitTryStmt(Stmt.@NotNull Try stmt) {
         int handlerStart = byteCodeBuilder.size();
         retainExprResult = false;
         cache(stmt.body);
@@ -1073,24 +1204,18 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return null;
     }
 
-    private void assignVar(int i) {
-        switch (i) { //save the iteration var
-            case 0 -> byteCodeBuilder.addSimple(Opcode.ASSIGN_0);
-            case 1 -> byteCodeBuilder.addSimple(Opcode.ASSIGN_1);
-            case 2 -> byteCodeBuilder.addSimple(Opcode.ASSIGN_2);
-            default -> {
-                byteCodeBuilder.addLocalAccess(Opcode.ASSIGN, i);
-            }
+    private void assignVar(int i, AssignOperator operator) {
+        if (operator.entries.length >= i) {
+            byteCodeBuilder.addSimple(operator.entries[i].store);
         }
+        byteCodeBuilder.addLocalAccess(operator.defaulted.store, i);
     }
 
-    private void getVar(int i) {
-        switch (i) {
-            case 0 -> byteCodeBuilder.addSimple(Opcode.GET_0);
-            case 1 -> byteCodeBuilder.addSimple(Opcode.GET_1);
-            case 2 -> byteCodeBuilder.addSimple(Opcode.GET_2);
-            default -> byteCodeBuilder.addLocalAccess(Opcode.GET, i);
+    private void getVar(int i, AssignOperator operator) {
+        if (operator.entries.length >= i) {
+            byteCodeBuilder.addSimple(operator.entries[i].load);
         }
+        byteCodeBuilder.addLocalAccess(operator.defaulted.load, i);
     }
 
     //order: idx, arr -> val
@@ -1107,15 +1232,16 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         if (reference.is(VarTypeManager.DOUBLE)) return Opcode.DA_STORE;
         if (reference.is(VarTypeManager.CHAR)) return Opcode.CA_STORE;
         if (reference.is(VarTypeManager.FLOAT)) return Opcode.FA_STORE;
-        return Opcode.RA_STORE;
+        return Opcode.AA_STORE;
     }
 
-    private Opcode getArrayNew(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.IA_NEW;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.DA_NEW;
-        if (reference.is(VarTypeManager.CHAR)) return Opcode.CA_NEW;
-        if (reference.is(VarTypeManager.FLOAT)) return Opcode.FA_NEW;
-        return Opcode.RA_NEW;
+    private int getArrayNew(ClassReference reference) {
+        if (reference.is(VarTypeManager.BOOLEAN)) return 4;
+        if (reference.is(VarTypeManager.CHAR)) return 5;
+        if (reference.is(VarTypeManager.FLOAT)) return 6;
+        if (reference.is(VarTypeManager.DOUBLE)) return 7;
+        if (reference.is(VarTypeManager.INTEGER)) return 10;
+        return -1;
     }
 
     private Opcode getDiv(ClassReference reference) {
@@ -1143,15 +1269,13 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_ADD;
         if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_ADD;
         if (reference.is(VarTypeManager.FLOAT)) return Opcode.F_ADD;
-        if (reference.is(VarTypeManager.STRING.get())) return Opcode.CONCENTRATION;
         throw new IllegalStateException("could not create 'add' for: " + reference);
     }
 
-    private Opcode getPow(ClassReference reference) {
-        if (reference.is(VarTypeManager.INTEGER)) return Opcode.I_POW;
-        if (reference.is(VarTypeManager.DOUBLE)) return Opcode.D_POW;
-        if (reference.is(VarTypeManager.FLOAT)) return Opcode.F_POW;
-        throw new IllegalStateException("could not create 'pow' for: " + reference);
+    private void raiseToPower(ClassReference executor) {
+        if (executor.is(VarTypeManager.DOUBLE)) {
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("Lscripted/lang/Math;"), "pow", "pow(DD)D");
+        }
     }
 
     private Opcode getMod(ClassReference reference) {
@@ -1174,16 +1298,15 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         byteCodeBuilder.changeLineIfNecessary(type);
         if (type.type() != TokenType.ASSIGN) {
             instSink.accept(get);
-            Opcode operation = switch (type.type()) {
-                case ADD_ASSIGN -> getAdd(retType);
-                case SUB_ASSIGN -> getSub(retType);
-                case MUL_ASSIGN -> getMul(retType);
-                case DIV_ASSIGN -> getDiv(retType);
-                case POW_ASSIGN -> getPow(retType);
-                case MOD_ASSIGN -> getMod(retType);
+            switch (type.type()) {
+                case ADD_ASSIGN -> byteCodeBuilder.addSimple(getAdd(retType));
+                case SUB_ASSIGN -> byteCodeBuilder.addSimple(getSub(retType));
+                case MUL_ASSIGN -> byteCodeBuilder.addSimple(getMul(retType));
+                case DIV_ASSIGN -> byteCodeBuilder.addSimple(getDiv(retType));
+                case POW_ASSIGN -> raiseToPower(retType);
+                case MOD_ASSIGN -> byteCodeBuilder.addSimple(getMod(retType));
                 default -> throw new IllegalStateException("no operation for type: " + type.type());
             };
-            byteCodeBuilder.addSimple(operation);
         }
         if (hadRetain) {
             byteCodeBuilder.addSimple(Opcode.DUP);

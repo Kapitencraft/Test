@@ -21,9 +21,11 @@ public class JumpInstruction extends CodeInstruction implements JumpableInstruct
     }
 
     @Override
-    public void save(Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
-        super.save(builder, ips);
-        builder.add2bArg(ips.getIp(index)); //index is into instruction array, not bytecode array
+    public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
+        super.save(index, builder, ips);
+        //index is into instruction array, not bytecode array
+        //index is relative to this jump instruction
+        builder.add2bArg(ips.getIp(this.index) - ips.getIp(index));
     }
 
     @Override
