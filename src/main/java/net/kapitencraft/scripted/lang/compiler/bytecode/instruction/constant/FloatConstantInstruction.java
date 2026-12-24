@@ -9,7 +9,7 @@ public class FloatConstantInstruction extends CodeInstruction {
     private final float value;
 
     public FloatConstantInstruction(float value) {
-        super(Opcode.F_CONST);
+        super(Opcode.LDC);
         this.value = value;
     }
 

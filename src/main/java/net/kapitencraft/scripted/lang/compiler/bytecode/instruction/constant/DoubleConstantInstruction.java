@@ -9,7 +9,7 @@ public class DoubleConstantInstruction extends CodeInstruction {
     private final double value;
 
     public DoubleConstantInstruction(double value) {
-        super(Opcode.D_CONST);
+        super(Opcode.LDC);
         this.value = value;
     }
 

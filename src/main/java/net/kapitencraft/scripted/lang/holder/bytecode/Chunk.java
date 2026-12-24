@@ -32,52 +32,34 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
             this.locals = new LocalVariableTable.Builder();
         }
 
-        public void jumpElse(Runnable ifTrue, Runnable ifFalse) {
-            int truePatch = addJumpIfFalse();
-            ifTrue.run();
-            int falsePatch = addJump();
-            patchJump(truePatch, (short) currentCodeIndex());
-            ifFalse.run();
-            patchJump(falsePatch, (short) currentCodeIndex());
-        }
-
         public void addLocal(int index, ClassReference type, String name) {
             this.locals.addLocal(currentCodeIndex(), index, VarTypeManager.getClassName(type), name);
         }
 
-        public void patchJump(int index, short destination) {
-            this.code.set(index, (byte) ((destination >> 8) & 255));
-            this.code.set(index + 1, (byte) (destination & 255));
-        }
-
-        public void patchJumpCurrent(int index) {
-            int current = this.code.size();
-            patchJump(index, (short) current);
-        }
-
-        public void jump(Runnable toSkip) {
-            int reference = addJump();
-            toSkip.run();
-            patchJumpCurrent(reference);
-        }
-
         public void addIntConstant(int constant) {
-            this.addCode(Opcode.I_CONST);
+            if (constant <= 0xFF) {
+                this.addCode(Opcode.BI_PUSH);
+                this.addArg((byte) constant);
+            } else if (constant <= 0xFFFF) {
+                this.addCode(Opcode.SI_PUSH);
+                this.add2bArg(constant);
+            }
+            this.addCode(Opcode.LDC);
             addConstant(new ConstantIntegerInfo(constant));
         }
 
         public void addDoubleConstant(double constant) {
-            this.addCode(Opcode.D_CONST);
+            this.addCode(Opcode.LDC2_W);
             addConstant(new ConstantDoubleInfo(constant));
         }
 
         public void addFloatConstant(float v) {
-            this.addCode(Opcode.F_CONST);
+            this.addCode(Opcode.LDC);
             addConstant(new ConstantFloatInfo(v));
         }
 
         public void addStringConstant(String constant) {
-            this.addCode(Opcode.S_CONST);
+            this.addCode(Opcode.LDC);
             injectString(constant);
         }
 
@@ -131,22 +113,6 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
 
         public int currentCodeIndex() {
             return this.code.size();
-        }
-
-        public int addJumpIfFalse() {
-            this.addCode(Opcode.JUMP_IF_FALSE);
-            int index = currentCodeIndex();
-            this.addArg(0);
-            this.addArg(0);
-            return index;
-        }
-
-        public int addJump() {
-            this.addCode(Opcode.JUMP);
-            int index = currentCodeIndex();
-            this.addArg(0);
-            this.addArg(0);
-            return index;
         }
 
         public void clear() {
