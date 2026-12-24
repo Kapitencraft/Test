@@ -24,4 +24,8 @@ public class ClassWrapper extends ClassReference {
     public ScriptedClass get(GenericStack generics) {
         return target.apply(origin.get(generics));
     }
+
+    public ClassReference getOriginal() {
+        return origin;
+    }
 }

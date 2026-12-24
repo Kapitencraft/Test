@@ -2,16 +2,14 @@ package net.kapitencraft.scripted.lang.compiler.bytecode;
 
 import net.kapitencraft.scripted.lang.compiler.Compiler;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.*;
+import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.IntegerConstantInstruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.optimize.BytecodeOptimizer;
 import net.kapitencraft.scripted.lang.exe.Opcode;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
-import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.IntegerConstantInstruction;
-import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantUtf8Info;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.LoadableCPEntry;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 
-import javax.print.attribute.standard.MediaSize;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,7 +24,8 @@ public class ByteCodeBuilder {
         add(switch (opcode) {
             case POP -> CodeInstruction.POP;
             case POP_2 -> CodeInstruction.POP_2;
-            case INVOKE_STATIC, INVOKE_VIRTUAL, TRACE -> throw new IllegalStateException("missing required arguments for " + opcode + " instruction");
+            case INVOKE_STATIC, INVOKE_VIRTUAL, TRACE ->
+                    throw new IllegalStateException("missing required arguments for " + opcode + " instruction");
             default -> new CodeInstruction(opcode);
         });
     }
@@ -55,12 +54,6 @@ public class ByteCodeBuilder {
         instructions.add(i);
     }
 
-    public int addJumpIfFalse() {
-        int i = instructions.size();
-        add(new JumpInstruction(Opcode.JUMP_IF_FALSE));
-        return i;
-    }
-
     public void addConditionalGoto(Opcode conditionCode, int returnIP) {
         JumpInstruction jI = new JumpInstruction(conditionCode);
         jI.setTarget(returnIP);
@@ -82,7 +75,7 @@ public class ByteCodeBuilder {
     }
 
     public void jumpElse(Runnable ifTrue, Runnable ifFalse) {
-        int truePatch = addJumpIfFalse();
+        int truePatch = addConditionalGoto(Opcode.IF_GT);
         ifTrue.run();
         int falsePatch = addJump();
         patchJumpToCurrent(truePatch);
