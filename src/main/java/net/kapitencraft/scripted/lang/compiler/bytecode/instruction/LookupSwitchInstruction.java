@@ -6,13 +6,13 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ByteCodeBuilder;
 
 import java.util.List;
 
-public class SwitchInstruction extends CodeInstruction implements JumpableInstruction {
+public class LookupSwitchInstruction extends CodeInstruction implements JumpableInstruction {
     private final int size;
     private int target;
     private final List<Entry> entries;
 
-    public SwitchInstruction(int size, List<Entry> entries) {
-        super(Opcode.SWITCH);
+    public LookupSwitchInstruction(int size, List<Entry> entries) {
+        super(Opcode.LOOKUP_SWITCH);
         this.size = size;
         this.entries = entries;
     }

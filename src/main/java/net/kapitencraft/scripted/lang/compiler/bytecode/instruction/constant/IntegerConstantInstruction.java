@@ -9,7 +9,7 @@ public class IntegerConstantInstruction extends CodeInstruction {
     private final int value;
 
     public IntegerConstantInstruction(int value) {
-        super(Opcode.I_CONST);
+        super(Opcode.LDC);
         this.value = value;
     }
 
@@ -20,7 +20,7 @@ public class IntegerConstantInstruction extends CodeInstruction {
 
     @Override
     public int length() {
-        return 3;
+        return 2;
     }
 
     @Override

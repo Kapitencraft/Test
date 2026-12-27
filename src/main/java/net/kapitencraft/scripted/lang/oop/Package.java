@@ -37,7 +37,7 @@ public class Package {
 
     public void addClass(String name, ScriptedClass cl) {
         if (!classes.containsKey(name))
-            classes.put(name, ClassReference.of(cl));
+            classes.put(name, cl.reference());
         else
             classes.get(name).setTarget(cl);
     }

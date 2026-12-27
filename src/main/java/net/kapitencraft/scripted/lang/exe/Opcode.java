@@ -111,4 +111,18 @@ public enum Opcode {
     public int getStackChange() {
         return stackChange;
     }
+
+    public static boolean isAnyReturnOpcode(Opcode opcode) {
+        return opcode == RETURN || isReturnArgOpcode(opcode);
+    }
+
+    public static boolean isReturnArgOpcode(Opcode opcode) {
+        int ordinal = opcode.ordinal();
+        return ordinal >= 172 && ordinal <= 176;
+    }
+
+    public static boolean isLoadOpcode(Opcode opcode) {
+        int ordinal = opcode.ordinal();
+        return ordinal >= 21 && ordinal <= 25;
+    }
 }

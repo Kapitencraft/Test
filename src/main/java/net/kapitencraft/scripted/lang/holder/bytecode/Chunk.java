@@ -43,9 +43,10 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
             } else if (constant <= 0xFFFF) {
                 this.addCode(Opcode.SI_PUSH);
                 this.add2bArg(constant);
+            } else {
+                this.addCode(Opcode.LDC);
+                addShortConstant(new ConstantIntegerInfo(constant));
             }
-            this.addCode(Opcode.LDC);
-            addConstant(new ConstantIntegerInfo(constant));
         }
 
         public void addDoubleConstant(double constant) {
@@ -55,12 +56,7 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
 
         public void addFloatConstant(float v) {
             this.addCode(Opcode.LDC);
-            addConstant(new ConstantFloatInfo(v));
-        }
-
-        public void addStringConstant(String constant) {
-            this.addCode(Opcode.LDC);
-            injectString(constant);
+            addShortConstant(new ConstantFloatInfo(v));
         }
 
         public void injectString(String constant) {
@@ -163,9 +159,11 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
         }
 
         public void addConstant(ConstantPoolEntry entry) {
-            this.add2bArg(
-                    this.cp.addEntry(entry)
-            );
+            this.add2bArg(this.cp.addEntry(entry));
+        }
+
+        public void addShortConstant(ConstantPoolEntry entry) {
+            this.addArg(this.cp.addEntry(entry));
         }
 
         public int addBootstrapMethod(ConstantMethodHandleInfo info) {

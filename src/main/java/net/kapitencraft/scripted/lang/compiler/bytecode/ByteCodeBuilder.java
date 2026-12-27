@@ -95,8 +95,8 @@ public class ByteCodeBuilder {
         return instructions.size();
     }
 
-    public void addSwitch(int size, List<SwitchInstruction.Entry> entries) {
-        add(new SwitchInstruction(size, entries));
+    public void addSwitch(int size, List<LookupSwitchInstruction.Entry> entries) {
+        add(new LookupSwitchInstruction(size, entries));
     }
 
     public void add(Instruction instruction) {
@@ -191,7 +191,6 @@ public class ByteCodeBuilder {
         this.addSimple(Opcode.I_0);
 
         this.patchJumpToCurrent(outJump);
-        this.addSimple(Opcode.I_RETURN);
     }
 
     public static class IpContainer {

@@ -6,7 +6,7 @@ import net.kapitencraft.scripted.lang.exe.natives.NativeClass;
 public class SlicerImpl {
 
     //region integer
-    public int[] intSlice(int[] original, int min, int max, int interval) {
+    public static int[] intSlice(int[] original, int min, int max, int interval) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -19,7 +19,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public int[] intSliceFrom(int[] original, int min, int interval) {
+    public static int[] intSliceFrom(int[] original, int min, int interval) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -33,7 +33,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public int[] intSliceTo(int[] original, int max, int interval) {
+    public static int[] intSliceTo(int[] original, int max, int interval) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -46,7 +46,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public int[] intSliceSimple(int[] original, int min, int max) {
+    public static int[] intSliceSimple(int[] original, int min, int max) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -59,7 +59,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public int[] intSliceSimpleFrom(int[] original, int min) {
+    public static int[] intSliceSimpleFrom(int[] original, int min) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -73,7 +73,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public int[] intSliceSimpleTo(int[] original, int max) {
+    public static int[] intSliceSimpleTo(int[] original, int max) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -86,7 +86,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public int[] doubleSliceEvery(int[] original, int interval) {
+    public static int[] doubleSliceEvery(int[] original, int interval) {
         int[] out = new int[original.length / interval];
         int index = 0;
         for (int i = 0; i < original.length; i += interval) {
@@ -97,7 +97,7 @@ public class SlicerImpl {
     }
     //endregion
     //region float
-    public float[] floatSlice(float[] original, int min, int max, int interval) {
+    public static float[] floatSlice(float[] original, int min, int max, int interval) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -110,7 +110,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public float[] floatSliceFrom(float[] original, int min, int interval) {
+    public static float[] floatSliceFrom(float[] original, int min, int interval) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -124,7 +124,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public float[] floatSliceTo(float[] original, int max, int interval) {
+    public static float[] floatSliceTo(float[] original, int max, int interval) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -137,7 +137,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public float[] floatSliceSimple(float[] original, int min, int max) {
+    public static float[] floatSliceSimple(float[] original, int min, int max) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -150,7 +150,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public float[] floatSliceSimpleFrom(float[] original, int min) {
+    public static float[] floatSliceSimpleFrom(float[] original, int min) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -164,7 +164,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public float[] floatSliceSimpleTo(float[] original, int max) {
+    public static float[] floatSliceSimpleTo(float[] original, int max) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -177,7 +177,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public float[] doubleSliceEvery(float[] original, int interval) {
+    public static float[] doubleSliceEvery(float[] original, int interval) {
         float[] out = new float[original.length / interval];
         int index = 0;
         for (int i = 0; i < original.length; i += interval) {
@@ -188,7 +188,7 @@ public class SlicerImpl {
     }
     //endregion
     //region double
-    public double[] doubleSlice(double[] original, int min, int max, int interval) {
+    public static double[] doubleSlice(double[] original, int min, int max, int interval) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -201,7 +201,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public double[] doubleSliceFrom(double[] original, int min, int interval) {
+    public static double[] doubleSliceFrom(double[] original, int min, int interval) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -215,7 +215,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public double[] doubleSliceTo(double[] original, int max, int interval) {
+    public static double[] doubleSliceTo(double[] original, int max, int interval) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -228,7 +228,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public double[] doubleSliceSimple(double[] original, int min, int max) {
+    public static double[] doubleSliceSimple(double[] original, int min, int max) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -241,7 +241,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public double[] doubleSliceSimpleFrom(double[] original, int min) {
+    public static double[] doubleSliceSimpleFrom(double[] original, int min) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -255,7 +255,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public double[] doubleSliceSimpleTo(double[] original, int max) {
+    public static double[] doubleSliceSimpleTo(double[] original, int max) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -268,7 +268,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public double[] doubleSliceEvery(double[] original, int interval) {
+    public static double[] doubleSliceEvery(double[] original, int interval) {
         double[] out = new double[original.length / interval];
         int index = 0;
         for (int i = 0; i < original.length; i += interval) {
@@ -280,7 +280,7 @@ public class SlicerImpl {
 
     //endregion
     //region char
-    public char[] charSlice(char[] original, int min, int max, int interval) {
+    public static char[] charSlice(char[] original, int min, int max, int interval) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -293,7 +293,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public char[] charSliceFrom(char[] original, int min, int interval) {
+    public static char[] charSliceFrom(char[] original, int min, int interval) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -307,7 +307,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public char[] charSliceTo(char[] original, int max, int interval) {
+    public static char[] charSliceTo(char[] original, int max, int interval) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -320,7 +320,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public char[] charSliceSimple(char[] original, int min, int max) {
+    public static char[] charSliceSimple(char[] original, int min, int max) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -333,7 +333,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public char[] charSliceSimpleFrom(char[] original, int min) {
+    public static char[] charSliceSimpleFrom(char[] original, int min) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -347,7 +347,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public char[] charSliceSimpleTo(char[] original, int max) {
+    public static char[] charSliceSimpleTo(char[] original, int max) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -360,7 +360,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public char[] charSliceEvery(char[] original, int interval) {
+    public static char[] charSliceEvery(char[] original, int interval) {
         char[] out = new char[original.length / interval];
         int index = 0;
         for (int i = 0; i < original.length; i += interval) {
@@ -371,7 +371,7 @@ public class SlicerImpl {
     }
     //endregion
     //region Object
-    public Object[] objectSlice(Object[] original, int min, int max, int interval) {
+    public static Object[] objectSlice(Object[] original, int min, int max, int interval) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -384,7 +384,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public Object[] objectSliceFrom(Object[] original, int min, int interval) {
+    public static Object[] objectSliceFrom(Object[] original, int min, int interval) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -398,7 +398,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public Object[] objectSliceTo(Object[] original, int max, int interval) {
+    public static Object[] objectSliceTo(Object[] original, int max, int interval) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -411,7 +411,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public Object[] objectSliceSimple(Object[] original, int min, int max) {
+    public static Object[] objectSliceSimple(Object[] original, int min, int max) {
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -424,7 +424,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public Object[] objectSliceSimpleFrom(Object[] original, int min) {
+    public static Object[] objectSliceSimpleFrom(Object[] original, int min) {
         int max = original.length;
         if (min > max) {
             throw new ArithmeticException("slice min must be less than max");
@@ -438,7 +438,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public Object[] objectSliceSimpleTo(Object[] original, int max) {
+    public static Object[] objectSliceSimpleTo(Object[] original, int max) {
         if (0 > max) {
             throw new ArithmeticException("slice min must be less than max");
         }
@@ -451,7 +451,7 @@ public class SlicerImpl {
         return out;
     }
 
-    public Object[] doubleSliceEvery(Object[] original, int interval) {
+    public static Object[] doubleSliceEvery(Object[] original, int interval) {
         Object[] out = new Object[original.length / interval];
         int index = 0;
         for (int i = 0; i < original.length; i += interval) {

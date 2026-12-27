@@ -143,6 +143,14 @@ public class VirtualMachine {
         }
     }
 
+    private static int readSignedByte() {
+        return code[ip++];
+    }
+
+    private static int read2SignedByte() {
+        return (readSignedByte() << 8) | readSignedByte();
+    }
+
     private static int readByte() {
         return code[ip++] & 255;
     }
@@ -249,8 +257,8 @@ public class VirtualMachine {
                         stack[stackIndex - 2] = temp;
                     }
                     case GOTO -> {
-                        int idx = ip;
-                        ip = idx + read2Byte();
+                        int idx = ip - 1;
+                        ip = idx + read2SignedByte();
                     }
                     case RETURN -> {
                         if (--callStackTop > 0) {
@@ -266,113 +274,117 @@ public class VirtualMachine {
                     }
                     case IF_A_COMP_EQ -> {
                         if (pop() == pop()) {
-                            int offset = read2Byte();
-                            ip += offset - 2; //relative to the IP of this instruction
+                            int offset = read2SignedByte();
+                            ip += offset - 3; //relative to the IP of this instruction
                         } else
                             ip += 2;
                     }
                     case IF_A_COMP_NE -> {
                         if (pop() != pop()) {
-                            int offset = read2Byte();
-                            ip += offset - 2; //relative to the IP of this instruction
+                            int offset = read2SignedByte();
+                            ip += offset - 3; //relative to the IP of this instruction
                         } else
                             ip += 2;
                     }
                     case IF_NULL -> {
                         if (pop() == null) {
-                            int offset = read2Byte();
-                            ip += offset - 2; //relative to the IP of this instruction
+                            int offset = read2SignedByte();
+                            ip += offset - 3; //relative to the IP of this instruction
                         } else
                             ip += 2;
                     }
                     case IF_NON_NULL -> {
                         if (pop() != null) {
-                            int offset = read2Byte();
-                            ip += offset - 2; //relative to the IP of this instruction
+                            int offset = read2SignedByte();
+                            ip += offset - 3; //relative to the IP of this instruction
                         } else
                             ip += 2;
                     }
                     case IF_I_COMP_EQ -> {
                         if (((int) pop()) == ((int) pop())) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_I_COMP_NE -> {
                         if (((int) pop()) != ((int) pop())) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_I_COMP_LE -> {
-                        if (((int) pop()) > ((int) pop())) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                        //value2 >= value1
+                        if (((int) pop()) >= ((int) pop())) {
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_I_COMP_GE -> {
-                        if (((int) pop()) < ((int) pop())) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                        //value2 <= value1
+                        if (((int) pop()) <= ((int) pop())) {
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_I_COMP_LT -> {
-                        if (((int) pop()) >= ((int) pop())) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                        //value2 > value1
+                        if (((int) pop()) > ((int) pop())) {
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_I_COMP_GT -> {
-                        if (((int) pop()) <= ((int) pop())) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                        //value2 < valu1
+                        if (((int) pop()) < ((int) pop())) {
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_EQ -> {
                         if (((int) pop()) == 0) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_NE -> {
                         if (((int) pop()) != 0) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_LE -> {
                         if (((int) pop()) <= 0) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_GE -> {
                         if (((int) pop()) >= 0) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_LT -> {
                         if (((int) pop()) < 0) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
                     case IF_GT -> {
                         if (((int) pop()) > 0) {
-                            int offset = read2Byte();
-                            ip += offset - 2;
+                            int offset = read2SignedByte();
+                            ip += offset - 3;
                         } else
                             ip += 2;
                     }
@@ -471,7 +483,7 @@ public class VirtualMachine {
                         ConstantClassInfo info = owner.getConstant(read2Byte());
                         ScriptedClass reference = info.parse();
                         ClassInstance value = (ClassInstance) pop();
-                        push(reference.isChildOf(value.getType()));
+                        push(reference.isChildOf(value.getType()) ? 1 : 0);
                     }
                     case A_THROW -> {
                         if (!handleException((ClassInstance) pop())) return;
@@ -509,7 +521,8 @@ public class VirtualMachine {
                     case F_2 -> push(2f);
                     case BI_PUSH -> push(readByte());
                     case SI_PUSH -> push(read2Byte());
-                    case LDC, LDC_W -> push(owner.<LoadableCPEntry>getConstant(read2Byte()).load());
+                    case LDC -> push(owner.<LoadableCPEntry>getConstant(readByte()).load());
+                    case LDC_W, LDC2_W -> push(owner.<LoadableCPEntry>getConstant(read2Byte()).load());
                     //endregion
                     //region algebra
                     case I_INC -> { //index, const
@@ -689,6 +702,7 @@ public class VirtualMachine {
                     }
                     case A_NEW_ARRAY -> {
                         push(new Object[(int) pop()]);
+                        ip += 2; //skip type.
                     }
                     case ARRAY_LENGTH -> push(arrayLength(pop()));
                     case IA_LOAD -> push(((int[]) pop())[(int) pop()]);
@@ -851,7 +865,7 @@ public class VirtualMachine {
     private static void executeCall(ScriptedClass owner, ScriptedCallable callable, ConstantNameAndTypeInfo execute, int length, int callableStackTop) {
         if (callable.isNative()) {
             if (DEBUG == DebugType.OPERATIONS)
-                System.out.printf("[DEBUG]:%s calling native: %s\n", visualStackSize(), execute);
+                System.out.printf("[DEBUG]:%s calling native: %s\n", visualStackSize(), execute.descriptor().value());
             Object[] args = new Object[length];
             System.arraycopy(stack, callableStackTop, args, 0, length);
             stackIndex = callableStackTop; //reset stack index
@@ -916,7 +930,7 @@ public class VirtualMachine {
         List<String> stackTrace = new ArrayList<>();
         for (int i = callStackTop - 1; i > -1; i--) {
             CallFrame callFrame = callStack[i];
-            int lineAt = callFrame.owner.<LineNumberTableAttributeInfo>getSingleAttribute("LineNumberTable").table().getLineAt(callFrame.ip);
+            int lineAt = callFrame.callable.<LineNumberTableAttributeInfo>getSingleAttribute("LineNumberTable").table().getLineAt(callFrame.ip);
             String readableSignature = callFrame.signature.substring(1, callFrame.signature.indexOf('(') == -1 ?
                     callFrame.signature.length() :
                     callFrame.signature.indexOf('(')).replaceAll("[;/]", ".");
@@ -942,7 +956,7 @@ public class VirtualMachine {
                     return true;
                 }
             }
-            popCall(); //pop call when no possible exception handler could be found
+            popCallNoArg(); //pop call when no possible exception handler could be found
             callStackTop--;
         }
         System.out.printf("Caused by: %s\n", exception.getField("msg"));

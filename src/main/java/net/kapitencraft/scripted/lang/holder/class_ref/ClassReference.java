@@ -83,7 +83,7 @@ public class ClassReference implements Supplier<ScriptedClass> {
 
     @Override
     public boolean equals(Object obj) {
-        return super.equals(obj) || obj instanceof ClassReference cR && Objects.equals(cR.target, this.target);
+        return super.equals(obj) || obj instanceof ClassReference cR && this.is(cR);
     }
 
     public ClassReference applyGenericsFrom(ClassReference first) {

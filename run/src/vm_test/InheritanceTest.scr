@@ -1,6 +1,5 @@
 package vm_test;
 
-//this is not a political statement
 class InheritanceTest {
     final int a = 5;
 

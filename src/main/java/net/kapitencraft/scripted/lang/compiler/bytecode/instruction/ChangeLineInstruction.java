@@ -19,4 +19,9 @@ public class ChangeLineInstruction implements Instruction {
     public boolean equals(Object obj) {
         return obj instanceof ChangeLineInstruction cli && cli.line == this.line;
     }
+
+    @Override
+    public String toString() {
+        return String.format("-> %4d", line);
+    }
 }

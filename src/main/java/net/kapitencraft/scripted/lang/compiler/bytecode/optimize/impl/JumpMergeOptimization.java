@@ -12,9 +12,9 @@ public class JumpMergeOptimization implements SimpleOptimization {
     @Override
     public void tryExecute(BytecodeOptimizer.OptimizationStorage optimizationStorage, int index) {
         if (optimizationStorage.getInstruction(index) instanceof JumpInstruction jI &&
-                jI.code() == Opcode.JUMP &&
+                jI.code() == Opcode.GOTO &&
                 optimizationStorage.getInstruction(jI.getTarget()) instanceof JumpInstruction jI1 &&
-                jI1.code() == Opcode.JUMP
+                jI1.code() == Opcode.GOTO
         ) {
             jI.setTarget(jI1.getTarget());
         }

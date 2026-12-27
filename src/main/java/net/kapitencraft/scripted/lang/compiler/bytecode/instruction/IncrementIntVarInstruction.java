@@ -8,7 +8,7 @@ public class IncrementIntVarInstruction extends CodeInstruction {
     private final int ordinal, val;
 
     public IncrementIntVarInstruction(int ordinal, int i) {
-        super(Opcode.IIRC);
+        super(Opcode.I_INC);
         this.ordinal = ordinal;
         this.val = i;
     }

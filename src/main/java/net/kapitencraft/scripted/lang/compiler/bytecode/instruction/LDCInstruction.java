@@ -16,6 +16,11 @@ public class LDCInstruction extends CodeInstruction {
     @Override
     public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
         super.save(index, builder, ips);
-        builder.addConstant(value);
+        builder.addShortConstant(value);
+    }
+
+    @Override
+    public int length() {
+        return 2;
     }
 }

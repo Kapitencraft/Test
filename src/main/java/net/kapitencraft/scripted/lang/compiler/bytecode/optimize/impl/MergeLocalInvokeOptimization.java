@@ -17,7 +17,7 @@ public class MergeLocalInvokeOptimization implements SimpleOptimization {
                 optimizationStorage.size() > index + 1 &&
                         optimizationStorage.getInstruction(index) instanceof RegisterLocalInstruction rLI &&
                         optimizationStorage.getInstruction(index + 1) instanceof LocalInstruction lI &&
-                        lI.code() == Opcode.GET &&
+                        Opcode.isLoadOpcode(lI.code()) &&
                         lI.getId() == rLI.getIdx()
         ) {
             optimizationStorage.replaceInstruction(index + 1, CodeInstruction.DUP);

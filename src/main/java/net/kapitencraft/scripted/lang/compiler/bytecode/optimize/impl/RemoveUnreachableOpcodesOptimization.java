@@ -43,17 +43,17 @@ public class RemoveUnreachableOpcodesOptimization implements Optimization {
                 }
 
                 if (instructions.getInstruction(i) instanceof CodeInstruction cI) {
-                    if (cI.code() == Opcode.RETURN || cI.code() == Opcode.RETURN_ARG) {
+                    if (cI.code() == Opcode.RETURN || Opcode.isReturnArgOpcode(cI.code())) {
                         break;
                     }
                     if (cI instanceof JumpInstruction jI) {
                         ipQueue.add(jI.getTarget());
-                        if (cI.code() == Opcode.JUMP) //jump instructions have no way of continuing
+                        if (cI.code() == Opcode.GOTO) //jump instructions have no way of continuing
                             break;
                     }
-                    if (cI instanceof SwitchInstruction switchInstruction) {
+                    if (cI instanceof LookupSwitchInstruction switchInstruction) {
                         ipQueue.add(switchInstruction.getTarget());
-                        switchInstruction.getEntries().stream().mapToInt(SwitchInstruction.Entry::idx).forEach(ipQueue::add);
+                        switchInstruction.getEntries().stream().mapToInt(LookupSwitchInstruction.Entry::idx).forEach(ipQueue::add);
                         break;
                     }
                 }

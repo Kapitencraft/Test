@@ -12,12 +12,16 @@ import net.kapitencraft.scripted.lang.exe.Opcode;
 public class JumpIfFalseAfterFalseOptimization implements SimpleOptimization {
     @Override
     public void tryExecute(BytecodeOptimizer.OptimizationStorage optimizationStorage, int index) {
-        if (optimizationStorage.getInstruction(index) instanceof CodeInstruction cI && cI.code() == Opcode.FALSE &&
-                optimizationStorage.getInstruction(index + 1) instanceof JumpInstruction jI && jI.code() == Opcode.JUMP_IF_FALSE
+        if (optimizationStorage.getInstruction(index) instanceof CodeInstruction cI && optimizationStorage.getInstruction(index + 1) instanceof JumpInstruction jI
         ) {
-            JumpInstruction instruction = new JumpInstruction(Opcode.JUMP);
-            instruction.setTarget(jI.getTarget());
-            optimizationStorage.replaceInstruction(index, instruction);
+            if ((cI.code() == Opcode.I_0 && //false
+                    (jI.code() == Opcode.IF_EQ) || jI.code() == Opcode.IF_GE || jI.code() == Opcode.IF_LE) ||
+                    (cI.code() == Opcode.I_1 && jI.code() == Opcode.IF_GT)
+            ) {
+                JumpInstruction instruction = new JumpInstruction(Opcode.GOTO);
+                instruction.setTarget(jI.getTarget());
+                optimizationStorage.replaceInstruction(index, instruction);
+            }
         }
     }
 }

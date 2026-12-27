@@ -67,6 +67,12 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         } else cache(expr);
     }
 
+    private void cacheIfNN(@Nullable Expr expr) {
+        if (expr != null) {
+            cache(expr);
+        }
+    }
+
     public void cache(Stmt stmt) {
         stmt.accept(this);
     }
@@ -227,7 +233,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                     case LESSER -> compareLesser(executor);
                     case GREATER -> compareGreater(executor);
                     case SUB -> byteCodeBuilder.addSimple(getSub(executor));
-                    case ADD -> byteCodeBuilder.addSimple(getAdd(executor));
+                    case ADD -> addValues(executor);
                     case MUL -> byteCodeBuilder.addSimple(getMul(executor));
                     case DIV -> byteCodeBuilder.addSimple(getDiv(executor));
                     case POW -> raiseToPower(executor);
@@ -512,7 +518,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             cacheRetained(expr.value);
             byteCodeBuilder.changeLineIfNecessary(expr.assignType);
             switch (type) {
-                case ADD_ASSIGN -> byteCodeBuilder.addSimple(getAdd(retType));
+                case ADD_ASSIGN -> addValues(retType);
                 case SUB_ASSIGN -> byteCodeBuilder.addSimple(getSub(retType));
                 case MUL_ASSIGN -> byteCodeBuilder.addSimple(getMul(retType));
                 case DIV_ASSIGN -> byteCodeBuilder.addSimple(getDiv(retType));
@@ -561,7 +567,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             byteCodeBuilder.addSimple(load);
             byteCodeBuilder.changeLineIfNecessary(expr.assignType);
             switch (type) {
-                case ADD_ASSIGN -> byteCodeBuilder.addSimple(getAdd(retType));
+                case ADD_ASSIGN -> addValues(retType);
                 case SUB_ASSIGN -> byteCodeBuilder.addSimple(getSub(retType));
                 case MUL_ASSIGN -> byteCodeBuilder.addSimple(getMul(retType));
                 case DIV_ASSIGN -> byteCodeBuilder.addSimple(getDiv(retType));
@@ -656,15 +662,20 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         boolean hadRetain = retainExprResult;
         retainExprResult = true;
         cache(expr.object);
-        cacheOrNull(expr.start);
-        cacheOrNull(expr.end);
-        cacheOrNull(expr.interval);
+        cacheIfNN(expr.start);
+        cacheIfNN(expr.end);
+        cacheIfNN(expr.interval);
         ClassReference original = ((ClassWrapper) expr.object.retType()).getOriginal();
 
-        String name = SliceHelper.getSlicerTypeName(original) + SliceHelper.getSlicerName(expr.start != null, expr.end != null, expr.interval != null);
+        String typeName = SliceHelper.getSlicerTypeName(original);
+
+        String name = typeName + SliceHelper.getSlicerName(expr.start != null, expr.end != null, expr.interval != null);
         StringBuilder signature = new StringBuilder();
         signature.append("(");
-        signature.append(VarTypeManager.getClassName(expr.object.retType()));
+        if (typeName.equals("object")) {
+            signature.append("[Lscripted/lang/Object;");
+        } else
+            signature.append(VarTypeManager.getClassName(expr.object.retType()));
         if (expr.start != null) {
             signature.append("I");
         }
@@ -699,7 +710,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         }
 
         List<SwitchEntry> entries = new ArrayList<>();
-        List<SwitchInstruction.Entry> instEntries = new ArrayList<>();
+        List<LookupSwitchInstruction.Entry> instEntries = new ArrayList<>();
         for (Integer key : keys) {
             Expr expr1 = null;
             for (SwitchKey param : expr.params) {
@@ -709,7 +720,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 }
             }
             entries.add(new SwitchEntry(key, expr1));
-            instEntries.add(new SwitchInstruction.Entry(key));
+            instEntries.add(new LookupSwitchInstruction.Entry(key));
         }
         byteCodeBuilder.addSwitch(expr.params.length, instEntries);
         List<Integer> continueJumpInstructions = new ArrayList<>();
@@ -944,12 +955,10 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitIfStmt(Stmt.If stmt) {
-        JsonObject object = new JsonObject();
-        object.addProperty("TYPE", "if");
         retainExprResult = true;
         byteCodeBuilder.changeLineIfNecessary(stmt.keyword);
         cache(stmt.condition);
-        int instPatch = byteCodeBuilder.addConditionalGoto(Opcode.IF_NE);
+        int instPatch = byteCodeBuilder.addConditionalGoto(Opcode.IF_EQ);
         retainExprResult = false;
         cache(stmt.thenBranch);
         if (stmt.elifs.length > 0 || stmt.elseBranch != null) {
@@ -960,7 +969,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 byteCodeBuilder.patchJumpToCurrent(instPatch);
                 ElifBranch branch = stmt.elifs[i];
                 cache(branch.condition);
-                instPatch = byteCodeBuilder.addConditionalGoto(Opcode.IF_NE);
+                instPatch = byteCodeBuilder.addConditionalGoto(Opcode.IF_EQ);
                 retainExprResult = false;
                 cache(branch.body);
                 if (!branch.ended) {
@@ -1090,6 +1099,12 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             getVar(baseVarIndex + 1, intAssignOperators); //get iteration var
             getVar(baseVarIndex, AssignmentHelper.DEFAULT_OPERATOR); //get array var
             byteCodeBuilder.addSimple(Opcode.ARRAY_LENGTH); //get length of array
+            int originalJump = byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_LT);
+            byteCodeBuilder.addSimple(Opcode.I_0);
+            int targetJump = byteCodeBuilder.addJump();
+            byteCodeBuilder.patchJumpToCurrent(originalJump);
+            byteCodeBuilder.addSimple(Opcode.I_1);
+            byteCodeBuilder.patchJumpToCurrent(targetJump);
             //endregion
         }, () -> {
             //region load iteration object
@@ -1126,8 +1141,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         retainExprResult = true;
         ignoredExprResult = false;
         condition.run();
-        byteCodeBuilder.addNot();
-        byteCodeBuilder.addConditionalGoto(Opcode.IF_I_COMP_LT, returnIP);
+        byteCodeBuilder.addConditionalGoto(Opcode.IF_GT, returnIP);
     }
 
     @Override
@@ -1176,17 +1190,17 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     private void assignVar(int i, AssignmentHelper.Operator operator) {
-        if (operator.entries().length >= i) {
+        if (operator.entries().length > i) {
             byteCodeBuilder.addSimple(operator.entries()[i].store());
-        }
-        byteCodeBuilder.addLocalAccess(operator.defaulted().store(), i);
+        } else
+            byteCodeBuilder.addLocalAccess(operator.defaulted().store(), i);
     }
 
     private void getVar(int i, AssignmentHelper.Operator operator) {
-        if (operator.entries().length >= i) {
+        if (operator.entries().length > i) {
             byteCodeBuilder.addSimple(operator.entries()[i].load());
-        }
-        byteCodeBuilder.addLocalAccess(operator.defaulted().load(), i);
+        } else
+            byteCodeBuilder.addLocalAccess(operator.defaulted().load(), i);
     }
 
     //order: idx, arr -> val
@@ -1243,9 +1257,16 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         throw new IllegalStateException("could not create 'add' for: " + reference);
     }
 
+    private void addValues(ClassReference executor) {
+        if (executor.is(VarTypeManager.STRING)) {
+
+        } else
+            byteCodeBuilder.addSimple(getAdd(executor));
+    }
+
     private void raiseToPower(ClassReference executor) {
         if (executor.is(VarTypeManager.DOUBLE)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("Lscripted/lang/Math;"), "pow", "pow(DD)D");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("scripted.lang.Math"), "pow", "pow(DD)D");
         }
     }
 
@@ -1270,7 +1291,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         if (type.type() != TokenType.ASSIGN) {
             instSink.accept(get);
             switch (type.type()) {
-                case ADD_ASSIGN -> byteCodeBuilder.addSimple(getAdd(retType));
+                case ADD_ASSIGN -> addValues(retType);
                 case SUB_ASSIGN -> byteCodeBuilder.addSimple(getSub(retType));
                 case MUL_ASSIGN -> byteCodeBuilder.addSimple(getMul(retType));
                 case DIV_ASSIGN -> byteCodeBuilder.addSimple(getDiv(retType));

@@ -12,8 +12,8 @@ import net.kapitencraft.scripted.lang.exe.Opcode;
 public class JumpReturnMergeOptimization implements SimpleOptimization {
     @Override
     public void tryExecute(BytecodeOptimizer.OptimizationStorage optimizationStorage, int index) {
-        if (optimizationStorage.getInstruction(index) instanceof JumpInstruction jI && jI.code() == Opcode.JUMP &&
-                optimizationStorage.getInstruction(jI.getTarget()) instanceof CodeInstruction cI && (cI.code() == Opcode.RETURN || cI.code() == Opcode.RETURN_ARG)) {
+        if (optimizationStorage.getInstruction(index) instanceof JumpInstruction jI && jI.code() == Opcode.GOTO &&
+                optimizationStorage.getInstruction(jI.getTarget()) instanceof CodeInstruction cI && Opcode.isAnyReturnOpcode(cI.code())) {
             optimizationStorage.replaceInstruction(index, new CodeInstruction(cI.code()));
         }
     }
