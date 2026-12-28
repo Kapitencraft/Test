@@ -28,7 +28,7 @@ public class TableSwitchInstruction extends CodeInstruction {
     }
 
     @Override
-    public int length() {
+    public int length(int startIdx) {
         return 12 + offsets.length * 4;
     }
 }

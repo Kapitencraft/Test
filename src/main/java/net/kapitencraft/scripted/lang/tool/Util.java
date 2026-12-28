@@ -41,7 +41,7 @@ public class Util {
     }
 
     @Contract(pure = true)
-    public static boolean matchArgs(ClassReference[] got, ClassReference[] expected) {
+    public static boolean matchArgsSpecific(ClassReference[] got, ClassReference[] expected) {
         if (got.length != expected.length) return false;
         if (got.length == 0) return true;
         for (int i = 0; i < got.length; i++) {
@@ -54,7 +54,20 @@ public class Util {
     }
 
     @Contract(pure = true)
-    public static boolean matchArgs(ClassReference[] got, ClassReference[] expected, GenericStack targetGenerics) {
+    public static boolean matchArgsReluctant(ClassReference[] got, ClassReference[] expected) {
+        if (got.length != expected.length) return false;
+        if (got.length == 0) return true;
+        for (int i = 0; i < got.length; i++) {
+            ClassReference gotType = got[i];
+            ClassReference expectedType = expected[i];
+            if (gotType == null || expectedType == null) return false;
+            if (!gotType.isParentOf(expectedType)) return false;
+        }
+        return true;
+    }
+
+    @Contract(pure = true)
+    public static boolean matchArgsSpecific(ClassReference[] got, ClassReference[] expected, GenericStack targetGenerics) {
         if (got.length != expected.length) return false;
         if (got.length == 0) return true;
         for (int i = 0; i < got.length; i++) {

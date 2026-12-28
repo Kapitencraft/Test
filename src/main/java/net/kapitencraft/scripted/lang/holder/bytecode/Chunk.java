@@ -37,15 +37,25 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
         }
 
         public void addIntConstant(int constant) {
-            if (constant <= 0xFF) {
-                this.addCode(Opcode.BI_PUSH);
-                this.addArg((byte) constant);
-            } else if (constant <= 0xFFFF) {
-                this.addCode(Opcode.SI_PUSH);
-                this.add2bArg(constant);
-            } else {
-                this.addCode(Opcode.LDC);
-                addShortConstant(new ConstantIntegerInfo(constant));
+            switch (constant) {
+                case 0 -> this.addCode(Opcode.I_0);
+                case 1 -> this.addCode(Opcode.I_1);
+                case 2 -> this.addCode(Opcode.I_2);
+                case 3 -> this.addCode(Opcode.I_3);
+                case 4 -> this.addCode(Opcode.I_4);
+                case 5 -> this.addCode(Opcode.I_5);
+                default -> {
+                    if (constant <= 0xFF) {
+                        this.addCode(Opcode.BI_PUSH);
+                        this.addArg((byte) constant);
+                    } else if (constant <= 0xFFFF) {
+                        this.addCode(Opcode.SI_PUSH);
+                        this.add2bArg(constant);
+                    } else {
+                        this.addCode(Opcode.LDC);
+                        addShortConstant(new ConstantIntegerInfo(constant));
+                    }
+                }
             }
         }
 
@@ -92,7 +102,7 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
         }
 
         public void add2bArg(int arg) {
-            this.addArg((arg >> 8));
+            this.addArg(arg >> 8);
             this.addArg(arg);
         }
 

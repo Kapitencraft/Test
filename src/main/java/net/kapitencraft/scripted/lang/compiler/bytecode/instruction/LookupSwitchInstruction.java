@@ -55,17 +55,22 @@ public class LookupSwitchInstruction extends CodeInstruction implements Jumpable
     @Override
     public void save(int index, Chunk.Builder builder, ByteCodeBuilder.IpContainer ips) {
         super.save(index, builder, ips);
-        builder.add2bArg(ips.getIp(target));
-        builder.add2bArg(size);
+        int ipOffset = 4 - ips.getIp(index) % 4;
+        for (int i = 0; i < ipOffset; i++) {
+            builder.addArg(0); //padding
+        }
+        builder.add4bArg(ips.getIp(target));
+        builder.add4bArg(size);
         for (Entry entry : entries) {
             builder.add4bArg(entry.id);
-            builder.add2bArg(ips.getIp(entry.idx));
+            builder.add4bArg(ips.getIp(entry.idx));
         }
     }
 
     @Override
-    public int length() {
-        return 5 + entries.size() * 6;
+    public int length(int startIdx) {
+        int ipOffset = 4 - startIdx % 4;
+        return ipOffset + 9 + entries.size() * 8;
     }
 
     @Override

@@ -21,7 +21,7 @@ public class CodeInstruction implements Instruction {
     }
 
     @Override
-    public int length() {
+    public int length(int startIdx) {
         return 1;
     }
 

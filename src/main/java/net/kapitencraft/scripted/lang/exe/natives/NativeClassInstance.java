@@ -26,7 +26,7 @@ public class NativeClassInstance implements ClassInstance {
 
     @Override
     public void assignField(String name, Object val) {
-        type.fields().get(name).set(obj, NativeClassLoader.extractNative(val));
+        type.fields().get(name).set(obj, NativeClassLoader.extractNative(val, type.reference()));
     }
 
     @Override

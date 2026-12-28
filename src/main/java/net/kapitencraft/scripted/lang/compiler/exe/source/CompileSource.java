@@ -103,7 +103,7 @@ public abstract class CompileSource {
 
         target = builder.build();
         target.analyseFinals(analyser);
-        this.holder.target().setTarget((ScriptedClass) target);
+        this.holder.target().setTarget(target);
     }
 
     public void printErrors() {

@@ -637,7 +637,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
                 GenericStack genericStack = new GenericStack();
                 if (candidate.first() instanceof AppliedGenericsReference appliedGenericsReference)
                     appliedGenericsReference.push(genericStack, null);
-                if (Util.matchArgs(method.argTypes(), candidate.second().argTypes(), genericStack)) {
+                if (Util.matchArgsSpecific(method.argTypes(), candidate.second().argTypes(), genericStack)) {
                     expr.signature = VarTypeManager.getMethodSignature(type.get(), expr.name.lexeme(), candidate.second().argTypes());
                     return expr.retType = candidate.first();
                 }
@@ -999,7 +999,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
                     GenericStack genericStack = new GenericStack();
                     if (candidate.first() instanceof AppliedGenericsReference appliedGenericsReference)
                         appliedGenericsReference.push(genericStack, null);
-                    if (Util.matchArgs(method.argTypes(), candidate.second().argTypes(), genericStack)) {
+                    if (Util.matchArgsSpecific(method.argTypes(), candidate.second().argTypes(), genericStack)) {
                         expr.signature = VarTypeManager.getMethodSignature(expr.obj.get(), expr.name.lexeme(), candidate.second().argTypes());
                         return expr.retType = candidate.first();
                     }

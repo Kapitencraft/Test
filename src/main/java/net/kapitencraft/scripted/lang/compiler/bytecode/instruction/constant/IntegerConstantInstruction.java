@@ -19,7 +19,7 @@ public class IntegerConstantInstruction extends CodeInstruction {
     }
 
     @Override
-    public int length() {
+    public int length(int startIdx) {
         return 2;
     }
 

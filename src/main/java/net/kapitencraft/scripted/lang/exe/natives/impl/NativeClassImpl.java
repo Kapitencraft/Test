@@ -52,7 +52,8 @@ public record NativeClassImpl(String name, String pck,
 
     @Override
     public Object setStaticField(String name, Object val) {
-        fields.get(name).set(null, NativeClassLoader.extractNative(val));
+        NativeField field = fields.get(name);
+        field.set(null, NativeClassLoader.extractNative(val, field.type()));
         return val;
     }
 

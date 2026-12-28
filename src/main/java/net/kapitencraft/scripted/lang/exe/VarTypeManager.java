@@ -230,7 +230,7 @@ public class VarTypeManager {
         else if (reference == DOUBLE)
             return "D";
         else if (reference == BOOLEAN)
-            return "B"; //we can use B because we don't have bytes
+            return "Z"; //we can use B because we don't have bytes
         else if (reference == CHAR)
             return "C";
         else if (reference == VOID)
@@ -264,7 +264,7 @@ public class VarTypeManager {
             case 'I' -> VarTypeManager.INTEGER.reference();
             case 'F' -> VarTypeManager.FLOAT.reference();
             case 'D' -> VarTypeManager.DOUBLE.reference();
-            case 'B' -> VarTypeManager.BOOLEAN.reference();
+            case 'Z' -> VarTypeManager.BOOLEAN.reference();
             case 'C' -> VarTypeManager.CHAR.reference();
             case 'V' -> VarTypeManager.VOID.reference();
             case '[' -> parseType(reader).array();
@@ -283,7 +283,7 @@ public class VarTypeManager {
             case "I" -> VarTypeManager.INTEGER.reference();
             case "F" -> VarTypeManager.FLOAT.reference();
             case "D" -> VarTypeManager.DOUBLE.reference();
-            case "B" -> VarTypeManager.BOOLEAN.reference();
+            case "Z" -> VarTypeManager.BOOLEAN.reference();
             case "C" -> VarTypeManager.CHAR.reference();
             case "V" -> VarTypeManager.VOID.reference();
             default -> {
@@ -307,7 +307,7 @@ public class VarTypeManager {
             case 'I' -> VarTypeManager.INTEGER;
             case 'F' -> VarTypeManager.FLOAT;
             case 'D' -> VarTypeManager.DOUBLE;
-            case 'B' -> VarTypeManager.BOOLEAN;
+            case 'Z' -> VarTypeManager.BOOLEAN;
             case 'C' -> VarTypeManager.CHAR;
             case 'V' -> VarTypeManager.VOID;
             case '[' -> flatParse(reader).array();
@@ -331,7 +331,7 @@ public class VarTypeManager {
             case "I" -> VarTypeManager.INTEGER;
             case "F" -> VarTypeManager.FLOAT;
             case "D" -> VarTypeManager.DOUBLE;
-            case "B" -> VarTypeManager.BOOLEAN;
+            case "Z" -> VarTypeManager.BOOLEAN;
             case "C" -> VarTypeManager.CHAR;
             case "V" -> VarTypeManager.VOID;
             case "[" -> directFlatParse(s.substring(1)).array();

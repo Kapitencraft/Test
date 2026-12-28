@@ -36,4 +36,8 @@ public class Math {
     public static double pow(double base, double exponent) {
         return java.lang.Math.pow(base, exponent);
     }
+
+    public static int pow(int base, int exponent) {
+        return (int) java.lang.Math.pow(base, exponent);
+    }
 }

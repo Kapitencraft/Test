@@ -76,10 +76,10 @@ public class ByteCodeBuilder {
 
     public void jumpElse(Runnable ifTrue, Runnable ifFalse) {
         int truePatch = addConditionalGoto(Opcode.IF_GT);
-        ifTrue.run();
+        ifFalse.run();
         int falsePatch = addJump();
         patchJumpToCurrent(truePatch);
-        ifFalse.run();
+        ifTrue.run();
         patchJumpToCurrent(falsePatch);
     }
 
@@ -149,7 +149,7 @@ public class ByteCodeBuilder {
         int size = 0;
         for (int i = 0; i < this.instructions.size(); i++) {
 
-            int length = this.instructions.get(i).length();
+            int length = this.instructions.get(i).length(size);
             if (length == -1) {
                 startIndexes[i] = -1;
             } else {
@@ -166,10 +166,6 @@ public class ByteCodeBuilder {
 
     public void optimize() {
         BytecodeOptimizer.INSTANCE.optimize(this.instructions);
-    }
-
-    public void addByteConstant(int i) {
-        this.add(new PushByteInstruction(i));
     }
 
     public void addLoadable(LoadableCPEntry loadable) {

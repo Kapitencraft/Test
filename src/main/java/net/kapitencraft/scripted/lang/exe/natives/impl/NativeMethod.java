@@ -43,11 +43,14 @@ public class NativeMethod implements ScriptedCallable {
     @Override
     public Object call(Object[] arguments) {
         try {
-            Object value = method.invoke(instance ? NativeClassLoader.extractNative(arguments[0]) : null, NativeClassLoader.extractNatives(arguments, instance));
+            Object value = method.invoke(instance ? NativeClassLoader.extractNative(arguments[0], VarTypeManager.OBJECT) : null, NativeClassLoader.extractNatives(arguments, args, instance));
             if (type.get() == VarTypeManager.VOID)
                 return null;
-            if (type.get().isPrimitive()) //don't wrap primitive values
+            if (type.get().isPrimitive()) { //don't wrap primitive values
+                if (retType().is(VarTypeManager.BOOLEAN))
+                    return (boolean) value ? 1 : 0;
                 return value;
+            }
             return new NativeClassInstance((NativeClassImpl) type.get(), value);
         } catch (IllegalAccessException | InvocationTargetException e) {
             VirtualMachine.handleException(VirtualMachine.createException(VarTypeManager.FUNCTION_CALL_ERROR, e.getMessage()));

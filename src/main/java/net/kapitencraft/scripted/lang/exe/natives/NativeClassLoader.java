@@ -7,6 +7,7 @@ import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
+import net.kapitencraft.scripted.lang.holder.class_ref.ClassWrapper;
 import net.kapitencraft.scripted.lang.oop.clazz.PrimitiveClass;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 import net.kapitencraft.scripted.lang.oop.field.NativeField;
@@ -216,7 +217,7 @@ public class NativeClassLoader {
     /**
      * extracts a native value out of a {@link NativeClassInstance} wrapper, or throws if it can't
      */
-    public static Object extractNative(Object reference) {
+    public static Object extractNative(Object reference, ClassReference type) {
         if (reference instanceof Number ||
                 reference instanceof String ||
                 reference == null ||
@@ -227,9 +228,14 @@ public class NativeClassLoader {
                 reference instanceof double[] ||
                 reference instanceof float[] ||
                 reference instanceof boolean[]
-        ) return reference;
+        ) {
+            if (type.is(VarTypeManager.BOOLEAN))
+                return (int) reference == 1;
+            return reference;
+        }
         if (reference instanceof Object[] objects) {
-            return Arrays.stream(objects).map(NativeClassLoader::extractNative).toArray(Object[]::new);
+            ClassReference componentType = ((ClassWrapper) type).getOriginal();
+            return Arrays.stream(objects).map(o -> extractNative(o, componentType)).toArray(Object[]::new);
         }
         if (reference instanceof NativeClassInstance NCI) {
             return NCI.getObject();
@@ -247,8 +253,12 @@ public class NativeClassLoader {
         return builder.build();
     }
 
-    public static Object[] extractNatives(Object[] in, boolean exclude0) {
-        return (exclude0 ? Arrays.stream(in, 1, in.length) : Arrays.stream(in)).map(NativeClassLoader::extractNative).toArray();
+    public static Object[] extractNatives(Object[] in, ClassReference[] argTypes, boolean exclude0) {
+        Object[] values = new Object[exclude0 ? in.length - 1 : in.length];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = NativeClassLoader.extractNative(in[exclude0 ? i + 1 : i], argTypes[exclude0 ? i + 1 : i]);
+        }
+        return values;
     }
 
     public static Object wrapString(@NotNull String s) {

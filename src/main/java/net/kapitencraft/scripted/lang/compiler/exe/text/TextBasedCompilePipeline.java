@@ -90,7 +90,7 @@ public abstract class TextBasedCompilePipeline implements CompilePipeline<TextBa
 
         @Override
         public String toString() {
-            return "TextBasedCompilePipelineSource for " + TextBasedCompilePipeline.this.getFileExtension();
+            return "TextBasedCompilePipelineSource for " + TextBasedCompilePipeline.this.getFileExtension() + ": " + this.pck + "." + this.name;
         }
     }
 }

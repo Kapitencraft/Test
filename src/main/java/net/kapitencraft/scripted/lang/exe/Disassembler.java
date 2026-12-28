@@ -178,7 +178,7 @@ public class Disassembler {
                     read4b(code, offset + ipOffset + 13 + i * 8)
             );
         }
-        return offset + 5 + size * 6;
+        return offset + ipOffset + 9 + size * 8;
     }
 
     private static int branch(Opcode opcode, byte[] code, int offset) {
@@ -200,7 +200,7 @@ public class Disassembler {
     }
 
     private static int push(Opcode opcode, byte[] code, int offset, RuntimeClass owner) {
-        ConstantPoolEntry entry = owner.getConstant(code[offset + 1]);
+        ConstantPoolEntry entry = owner.getConstant(code[offset + 1] & 255);
         System.out.printf("%-16s %s\n", opcode, entry);
         return offset + 2;
     }
@@ -317,7 +317,7 @@ public class Disassembler {
     }
 
     private static int readSigned2b(byte[] code, int idx) {
-        return (code[idx] << 8) | code[idx + 1];
+        return (code[idx] << 8) | (code[idx + 1] & 255);
     }
 
     private static int read2b(byte[] code, int index) {

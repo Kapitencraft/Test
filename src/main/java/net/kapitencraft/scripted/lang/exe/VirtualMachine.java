@@ -2,7 +2,6 @@ package net.kapitencraft.scripted.lang.exe;
 
 import net.kapitencraft.scripted.lang.exe.lambda.ScriptedCallSite;
 import net.kapitencraft.scripted.lang.exe.lambda.ScriptedMethodHandle;
-import net.kapitencraft.scripted.lang.exe.natives.NativeClassInstance;
 import net.kapitencraft.scripted.lang.exe.natives.NativeClassLoader;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
@@ -148,7 +147,7 @@ public class VirtualMachine {
     }
 
     private static int read2SignedByte() {
-        return (readSignedByte() << 8) | readSignedByte();
+        return (readSignedByte() << 8) | readByte();
     }
 
     private static int readByte() {
@@ -207,10 +206,11 @@ public class VirtualMachine {
         while (ip < code.length) {
             try {
                 Opcode o = Opcode.byId(readByte());
-                if (DEBUG == DebugType.OPERATIONS) System.out.printf("[DEBUG]:%s Executing %s\n", visualStackSize(), o);
+                if (DEBUG == DebugType.OPERATIONS) System.out.printf("[DEBUG]:%s%04d Executing %s\n", visualStackSize(), ip - 1, o);
                 else if (DEBUG == DebugType.STACK) System.out.printf("[DEBUG]: %15s %s\n", o, getStackSnapshot());
                 switch (o) {
-                    case NOP -> {} //do literally nothing
+                    case NOP -> {
+                    } //do literally nothing
                     //region flow-control
                     case POP -> stackIndex--; //pops the highest stack element
                     case POP_2 -> stackIndex -= 2; //pops the 2 highest stack elements
@@ -425,7 +425,9 @@ public class VirtualMachine {
 
                         frame.stackIndex = stackTop;
                         Object reference = stack[stackTop];
-                        if (reference instanceof ScriptedCallSite(ScriptedMethodHandle handle, RuntimeClass lambdaType, Object[] args)) {
+                        if (reference instanceof ScriptedCallSite(
+                                ScriptedMethodHandle handle, RuntimeClass lambdaType, Object[] args
+                        )) {
                             StringReader handleSignatureReader = new StringReader(handle.signature());
                             VarTypeManager.flatParse(handleSignatureReader);
                             stackTop++; //don't add the call site to the next frame
@@ -793,19 +795,22 @@ public class VirtualMachine {
                     case I2S -> push((short) (int) pop());
                     //endregion
                     case LOOKUP_SWITCH -> {
+                        ip += 4 - ip % 4 + 1; //skip padding
+
                         int entry = (int) pop();
-                        int defaultPos = read2Byte();
-                        int size = read2Byte();
-                        //6 bytes per entry
+
+                        int defaultPos = read4b();
+                        int size = read4b();
+                        //8 bytes per entry
                         int lLoc = 0;
                         int uLoc = size;
                         int idx = size / 2;
                         while (lLoc < uLoc) {
-                            int obj = read4bWithOffset(idx * 6);
+                            int obj = read4bWithOffset(idx * 8);
                             if (obj == entry) {
-                                ip = read2ByteWithOffset(idx * 6 + 4);
+                                ip = read4bWithOffset(idx * 8 + 4);
                                 if (DEBUG == DebugType.OPERATIONS)
-                                    System.out.printf("[DEBUG]:%s Switch Branch %s\n", visualStackSize(), obj);
+                                    System.out.printf("[DEBUG]:%s     Switch Branch %s\n", visualStackSize(), obj);
                                 break;
                             }
                             if (obj < entry)
@@ -817,7 +822,7 @@ public class VirtualMachine {
                         if (lLoc >= uLoc) {
                             ip = defaultPos;
                             if (DEBUG == DebugType.OPERATIONS)
-                                System.out.printf("[DEBUG]:%s Default Switch Branch\n", visualStackSize());
+                                System.out.printf("[DEBUG]:%s     Default Switch Branch\n", visualStackSize());
                         }
                     }
                     case TABLE_SWITCH -> {
@@ -865,7 +870,7 @@ public class VirtualMachine {
     private static void executeCall(ScriptedClass owner, ScriptedCallable callable, ConstantNameAndTypeInfo execute, int length, int callableStackTop) {
         if (callable.isNative()) {
             if (DEBUG == DebugType.OPERATIONS)
-                System.out.printf("[DEBUG]:%s calling native: %s\n", visualStackSize(), execute.descriptor().value());
+                System.out.printf("[DEBUG]:%s     calling native: %s\n", visualStackSize(), execute.descriptor().value());
             Object[] args = new Object[length];
             System.arraycopy(stack, callableStackTop, args, 0, length);
             stackIndex = callableStackTop; //reset stack index
@@ -976,13 +981,13 @@ public class VirtualMachine {
     private static void get(int i) {
         push(stack[stackBottom + i]);
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s GET: %s (%s)\n", visualStackSize(), i, frame.callable.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(ip, i).first());
+            System.out.printf("[DEBUG]:%s     GET: %s (%s)\n", visualStackSize(), i, frame.callable.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(ip, i).first());
     }
 
     private static void assign(int i) {
         stack[stackBottom + i] = pop();
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s ASSIGN: %s (%s)\n", visualStackSize(), i, frame.callable.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(ip, i).first());
+            System.out.printf("[DEBUG]:%s     ASSIGN: %s (%s)\n", visualStackSize(), i, frame.callable.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(ip, i).first());
     }
 
     //region flow-control
@@ -996,7 +1001,7 @@ public class VirtualMachine {
         owner = frame.owner;
         stackBottom = frame.stackBottom;
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s POP_CALL (@%3d): stackIndex=%3d\n", visualStackSize(), callStackTop, stackIndex);
+            System.out.printf("[DEBUG]:%s     POP_CALL (@%3d): stackIndex=%3d\n", visualStackSize(), callStackTop, stackIndex);
     }
 
     private static void popCallNoArg() {
@@ -1007,7 +1012,7 @@ public class VirtualMachine {
         owner = frame.owner;
         stackBottom = frame.stackBottom;
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s POP_CALL_NO_ARG (@%3d): stackIndex=%3d\n", visualStackSize(), callStackTop, stackIndex);
+            System.out.printf("[DEBUG]:%s     POP_CALL_NO_ARG (@%3d): stackIndex=%3d\n", visualStackSize(), callStackTop, stackIndex);
     }
 
     private static void init(CallFrame callFrame) {
@@ -1026,19 +1031,19 @@ public class VirtualMachine {
         owner = callFrame.owner;
         stackBottom = callFrame.stackBottom;
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s PUSH_CALL (@%3d): stackIndex=%3d, name=%s\n", visualStackSize(), callStackTop - 1, callFrame.stackBottom, callFrame.signature);
+            System.out.printf("[DEBUG]:%s     PUSH_CALL (@%3d): stackIndex=%3d, name=%s\n", visualStackSize(), callStackTop - 1, callFrame.stackBottom, callFrame.signature);
     }
 
     private static void push(Object o) {
         stack[stackIndex++] = o;
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s PUSH (@%3d): %s\n", visualStackSize(), stackIndex - 1, Util.objToString(o));
+            System.out.printf("[DEBUG]:%s     PUSH (@%3d): %s\n", visualStackSize(), stackIndex - 1, Util.objToString(o));
     }
 
     @Contract()
     private static Object pop() {
         if (DEBUG == DebugType.OPERATIONS)
-            System.out.printf("[DEBUG]:%s POP  (@%3d): %s\n", visualStackSize(), stackIndex - 1, Util.objToString(stack[stackIndex - 1]));
+            System.out.printf("[DEBUG]:%s     POP  (@%3d): %s\n", visualStackSize(), stackIndex - 1, Util.objToString(stack[stackIndex - 1]));
         return stack[--stackIndex];
     }
     //endregion

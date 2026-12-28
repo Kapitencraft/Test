@@ -23,9 +23,19 @@ public record DataMethodContainer(ScriptedCallable[] methods) implements MethodC
     }
 
     public ScriptedCallable getMethod(ClassReference[] expectedArgs) {
+        List<ScriptedCallable> matching = new ArrayList<>();
         for (ScriptedCallable method : methods) {
-            if (Util.matchArgs(method.argTypes(), expectedArgs)) return method;
+            if (Util.matchArgsReluctant(method.argTypes(), expectedArgs)) {
+                matching.add(method);
+            }
         }
+        if (matching.size() == 1)
+            return matching.getFirst();
+        for (ScriptedCallable callable : matching) {
+            if (Util.matchArgsSpecific(callable.argTypes(), expectedArgs))
+                return callable;
+        }
+        //TODO find best matching method
         //just going to make it easier for myself xD
         return methods[0];
     }
@@ -42,7 +52,7 @@ public record DataMethodContainer(ScriptedCallable[] methods) implements MethodC
             List<? extends ClassReference[]> appliedTypes = methods.stream().map(ScriptedCallable::argTypes).toList();
             ClassReference[] argTypes = callable.argTypes();
             for (ClassReference[] appliedType : appliedTypes) {
-                if (Util.matchArgs(argTypes, appliedType)) {
+                if (Util.matchArgsSpecific(argTypes, appliedType)) {
                     errorStorage.errorF(methodName, "method %s(%s) is already defined in class %s", methodName.lexeme(), Util.getDescriptor(argTypes), className.lexeme());
                     return;
                 }

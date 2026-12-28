@@ -3,6 +3,7 @@ package net.kapitencraft.scripted.lang.exe.natives.impl;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.exe.VirtualMachine;
+import net.kapitencraft.scripted.lang.exe.natives.NativeClassInstance;
 import net.kapitencraft.scripted.lang.exe.natives.NativeClassLoader;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
@@ -41,7 +42,7 @@ public class NativeConstructor implements ScriptedCallable {
     @Override
     public Object call(Object[] arguments) {
         try {
-            return constructor.newInstance(NativeClassLoader.extractNatives(arguments, false));
+            return new NativeClassInstance((NativeClassImpl) this.type.get(), constructor.newInstance(NativeClassLoader.extractNatives(arguments, args, false)));
         } catch (InstantiationException | IllegalAccessException | InvocationTargetException e) {
             VirtualMachine.handleException(VirtualMachine.createException(VarTypeManager.FUNCTION_CALL_ERROR, e.getMessage()));
             return null;

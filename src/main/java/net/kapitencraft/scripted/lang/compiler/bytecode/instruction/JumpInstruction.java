@@ -29,7 +29,7 @@ public class JumpInstruction extends CodeInstruction implements JumpableInstruct
     }
 
     @Override
-    public int length() {
+    public int length(int startIdx) {
         return 3;
     }
 

@@ -1,7 +1,6 @@
 package net.kapitencraft.scripted.lang.compiler.bytecode;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
 import net.kapitencraft.scripted.lang.compiler.AssignmentHelper;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.*;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.DoubleConstantInstruction;
@@ -209,14 +208,13 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             }
         }
 
-        //normal binary behavior
+        //normal binary behaviour
         cache(expr.left);
         Token operator = expr.operator;
-        if (operator.type() == TokenType.ADD && expr.executor.is(VarTypeManager.STRING) && !expr.left.retType().is(VarTypeManager.STRING)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "valueOf(Lscripted/lang/Object)");
-        }
+        convertToStringIfNecessary(operator.type(), expr.executor, expr.left.retType());
 
         cache(expr.right);
+        convertToStringIfNecessary(operator.type(), expr.executor, expr.right.retType());
 
         if (expr.signature != null) {
             OperationType operation = OperationType.of(operator.type());
@@ -249,9 +247,13 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return null;
     }
 
-    private void convertToStringIfNecessary(TokenType operator, ClassReference executor) {
-        if (operator == TokenType.ADD && executor.is(VarTypeManager.STRING)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "valueOf(Lscripted/lang/Object)");
+    private void convertToStringIfNecessary(TokenType operator, ClassReference executor, ClassReference objType) {
+        if (operator == TokenType.ADD && executor.is(VarTypeManager.STRING) && !objType.is(VarTypeManager.STRING)) {
+            if (objType.get().isPrimitive())
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "valueOf(" + VarTypeManager.getClassName(objType.get()) + ")");
+            else {
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.OBJECT, "toString", "toString()");
+            }
         }
     }
 
@@ -450,7 +452,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         int jump = byteCodeBuilder.addJump();
         jumps.forEach(byteCodeBuilder::patchJumpToCurrent);
         byteCodeBuilder.addSimple(Opcode.POP); //necessary to remove the unused DUPed parameter
-        byteCodeBuilder.addByteConstant(0);
+        byteCodeBuilder.addIntConstant(0);
         byteCodeBuilder.patchJumpToCurrent(jump);
         return null;
     }
@@ -800,9 +802,9 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         } else if (VarTypeManager.BOOLEAN.is(scriptedClass)) {
             boolean b = (boolean) value;
             if (b) {
-                byteCodeBuilder.addByteConstant(1);
+                byteCodeBuilder.addIntConstant(1);
             } else {
-                byteCodeBuilder.addByteConstant(0);
+                byteCodeBuilder.addIntConstant(0);
             }
         }
         return null;
@@ -847,7 +849,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         boolean hadRetain = retainExprResult;
         retainExprResult = true;
         cache(expr.left);
-        int jumpPatch = byteCodeBuilder.addConditionalGoto(Opcode.IF_NE);
+        int jumpPatch = byteCodeBuilder.addConditionalGoto(Opcode.IF_EQ);
         switch (expr.operator.type()) {
             case XOR -> {
                 cache(expr.right);
@@ -858,7 +860,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 byteCodeBuilder.patchJumpToCurrent(jumpRPatch);
             }
             case OR -> {
-                byteCodeBuilder.addByteConstant(1);
+                byteCodeBuilder.addIntConstant(1);
                 int jumpRPatch = byteCodeBuilder.addJump();
                 byteCodeBuilder.patchJumpToCurrent(jumpPatch);
                 cache(expr.right);
@@ -868,7 +870,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 cache(expr.right);
                 int jumpRPatch = byteCodeBuilder.addJump();
                 byteCodeBuilder.patchJumpToCurrent(jumpPatch);
-                byteCodeBuilder.addByteConstant(0);
+                byteCodeBuilder.addIntConstant(0);
                 byteCodeBuilder.patchJumpToCurrent(jumpRPatch);
             }
         }
@@ -1118,14 +1120,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             cache(stmt.body); //cache loop body
 
             incrementIdx[0] = byteCodeBuilder.size();
-            //region increase iteration var
-            int increase = byteCodeBuilder.size();
-            getVar(baseVarIndex + 1, intAssignOperators); //get iteration var
-            byteCodeBuilder.addSimple(Opcode.I_1); //load 1
-            byteCodeBuilder.addSimple(Opcode.I_ADD); //add 1 to the iteration var
-            assignVar(baseVarIndex + 1, intAssignOperators);
-            //endregion
-
+            byteCodeBuilder.add(new IncrementIntVarInstruction(baseVarIndex + 1, 1));
         });
         loops.pop().patchBoth(incrementIdx[0]);
         byteCodeBuilder.addSimple(Opcode.POP_2); //remove iteration and array variable
@@ -1259,14 +1254,17 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     private void addValues(ClassReference executor) {
         if (executor.is(VarTypeManager.STRING)) {
-
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("scripted.lang.System"), "combine", "combine(Lscripted/lang/String;Lscripted/lang/String;)");
         } else
             byteCodeBuilder.addSimple(getAdd(executor));
     }
 
     private void raiseToPower(ClassReference executor) {
+        ClassReference math = VarTypeManager.getClassForName("scripted.lang.Math");
         if (executor.is(VarTypeManager.DOUBLE)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("scripted.lang.Math"), "pow", "pow(DD)D");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "pow(DD)");
+        } else if (executor.is(VarTypeManager.INTEGER)) {
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "pow(II)");
         }
     }
 

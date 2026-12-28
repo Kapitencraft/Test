@@ -34,7 +34,7 @@ public class MethodLookup {
                 if (!methodMap.containsKey(pair.first().lexeme())) continue; //no method with name found, continuing
                 for (ScriptedCallable method : methodMap.get(pair.first().lexeme()).methods()) {
                     if (!method.isFinal()) continue;
-                    if (Util.matchArgs(method.argTypes(), pair.second().argTypes())) {
+                    if (Util.matchArgsSpecific(method.argTypes(), pair.second().argTypes())) {
                         logger.errorF(pair.first(), "method '%s(%s)' can not override final method from class '%s'", pair.first().lexeme(), Util.getDescriptor(pair.second().argTypes()), lookupElement.first().name());
                     }
                 }
@@ -50,13 +50,13 @@ public class MethodLookup {
                     List<Pair<ScriptedClass, ScriptedCallable>> classData = abstracts.computeIfAbsent(s, k -> new ArrayList<>());
                     if (method.isAbstract()) {
                         for (Pair<ScriptedClass, ScriptedCallable> pair : classData) {
-                            if (Util.matchArgs(pair.second().argTypes(), method.argTypes())) continue a;
+                            if (Util.matchArgsSpecific(pair.second().argTypes(), method.argTypes())) continue a;
                         }
                         classData.add(Pair.of(methods.first(), method));
                     } else {
                         for (int i = 0; i < classData.size(); i++) {
                             Pair<ScriptedClass, ScriptedCallable> pair = classData.get(i);
-                            if (Util.matchArgs(pair.second().argTypes(), method.argTypes())) {
+                            if (Util.matchArgsSpecific(pair.second().argTypes(), method.argTypes())) {
                                 classData.remove(i);
                                 continue a;
                             }
@@ -68,7 +68,7 @@ public class MethodLookup {
         for (Pair<Token, CompileCallable> pair : map) {
             List<Pair<ScriptedClass, ScriptedCallable>> methods = abstracts.get(pair.first().lexeme());
             if (methods == null) continue; //no abstract method for that name, continuing
-            methods.removeIf(callablePair -> Util.matchArgs(pair.second().argTypes(), callablePair.second().argTypes()));
+            methods.removeIf(callablePair -> Util.matchArgsSpecific(pair.second().argTypes(), callablePair.second().argTypes()));
         }
         abstracts.forEach((string, pairs) -> {
             pairs.forEach(pair -> {

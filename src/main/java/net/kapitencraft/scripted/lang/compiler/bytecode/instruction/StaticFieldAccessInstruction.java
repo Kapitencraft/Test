@@ -21,7 +21,7 @@ public class StaticFieldAccessInstruction extends CodeInstruction {
     }
 
     @Override
-    public int length() {
+    public int length(int startIdx) {
         return 5;
     }
 
