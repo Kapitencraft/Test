@@ -177,7 +177,7 @@ public class ClassLoader {
     }
 
     public static void loadClasses() {
-        PackageHolder<VMLoaderHolder> pckSkeleton = PackageHolder.load(cacheLoc, ".scrc", VMLoaderHolder::new);
+        PackageHolder<VMLoaderHolder> pckSkeleton = PackageHolder.load(cacheLoc, VMLoaderHolder::new, ".scrc", ".class");
         pckSkeleton.useClasses((classes, pck) -> classes.forEach((name, vmLoaderHolder) -> loadHolderReference(pck, vmLoaderHolder)), VarTypeManager.rootPackage());
         generateClasses(pckSkeleton);
     }

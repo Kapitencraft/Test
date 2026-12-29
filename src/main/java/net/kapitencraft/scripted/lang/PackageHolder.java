@@ -51,13 +51,13 @@ public class PackageHolder<T extends ClassLoaderHolder<T>> {
         );
     }
 
-    public static <T extends ClassLoaderHolder<T>> PackageHolder<T> load(File fileLoc, String end, Function<File, T> constructor) {
+    public static <T extends ClassLoaderHolder<T>> PackageHolder<T> load(File fileLoc, Function<File, T> constructor, String... end) {
         PackageHolder<T> root = new PackageHolder<>();
         loadRecursive(fileLoc, root, end, constructor);
         return root;
     }
 
-    private static <T extends ClassLoaderHolder<T>> void loadRecursive(File root, PackageHolder<T> holder, String extension, Function<File, T> constructor) {
+    private static <T extends ClassLoaderHolder<T>> void loadRecursive(File root, PackageHolder<T> holder, String[] extensions, Function<File, T> constructor) {
         File[] files = root.listFiles();
         if (files == null) {
             return;
@@ -66,10 +66,15 @@ public class PackageHolder<T extends ClassLoaderHolder<T>> {
             if (file1.isDirectory()) {
                 PackageHolder<T> child = new PackageHolder<>();
                 holder.packages.put(file1.getName(), child);
-                loadRecursive(file1, child, extension, constructor);
+                loadRecursive(file1, child, extensions, constructor);
             } else {
-                String name = file1.getName().replace(extension, "");
-                holder.classes.put(name, constructor.apply(file1));
+                String name1 = file1.getName();
+                for (String extension : extensions) {
+                    if (name1.endsWith(extension)) {
+                        holder.classes.put(name1.substring(0, name1.length() - extension.length()), constructor.apply(file1));
+                        break;
+                    }
+                }
             }
         }
     }
