@@ -5,6 +5,7 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public class ConstantInvokeDynamicInfo implements ConstantPoolEntry {
     private final ConstantNameAndTypeInfo nameAndTypeInfo;
@@ -18,9 +19,7 @@ public class ConstantInvokeDynamicInfo implements ConstantPoolEntry {
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        int bootstrapMethodIdx = reader.read2b();
-        ConstantNameAndTypeInfo nameAndTypeInfo = cpReader.get(reader.read2b());
-        cpReader.add(new ConstantInvokeDynamicInfo(nameAndTypeInfo, bootstrapMethodIdx, reader.read2b()));
+        cpReader.add(new Baked(reader.read2b(), reader.read2b(), reader.read2b()));
     }
 
     @Override
@@ -60,6 +59,11 @@ public class ConstantInvokeDynamicInfo implements ConstantPoolEntry {
             buffer.writeShort(bootstrapMethodIndex);
             buffer.writeShort(nameAndTypeIndex);
             buffer.writeShort(captureCount);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantInvokeDynamicInfo((ConstantNameAndTypeInfo) valuesGetter.apply(nameAndTypeIndex), bootstrapMethodIndex, captureCount);
         }
     }
 }

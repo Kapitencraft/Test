@@ -8,6 +8,7 @@ import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 /**
  * @param target Utf8 Info
@@ -33,8 +34,7 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        ConstantClassInfo info = new ConstantClassInfo(reader.readCpEntry());
-        cpReader.add(info);
+        cpReader.add(new Baked(reader.read2b()));
     }
 
     public record Baked(int target) implements ConstantPoolEntry.Baked {
@@ -46,6 +46,11 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
         @Override
         public void write(CacheBuffer buffer) {
             buffer.writeShort(target);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantClassInfo((ConstantUtf8Info) valuesGetter.apply(target));
         }
     }
 

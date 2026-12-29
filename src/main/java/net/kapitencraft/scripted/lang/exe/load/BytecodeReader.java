@@ -1,25 +1,33 @@
 package net.kapitencraft.scripted.lang.exe.load;
 
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantPoolEntry;
-import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantPoolReader;
 
 import java.io.InputStream;
 
 public class BytecodeReader extends InputStream {
     private final byte[] data;
     private int index;
-    private ConstantPoolReader cpReader;
+    private ConstantPoolEntry[] cps;
 
     public BytecodeReader(byte[] data) {
         this.data = data;
     }
 
-    public void setCpReader(ConstantPoolReader reader) {
-        cpReader = reader;
+    public <T extends ConstantPoolEntry> T readCpEntry() {
+        int idx = read2b();
+        if (idx == 0) return null;
+        return (T) cps[idx - 1];
     }
 
-    public <T extends ConstantPoolEntry> T readCpEntry() {
-        return cpReader.get(read2b());
+    public void setCps(ConstantPoolEntry[] build) {
+        this.cps = build;
+    }
+
+    public <T extends ConstantPoolEntry> T getCp(int idx) {
+        if (idx == 0) {
+            return null;
+        }
+        return (T) cps[idx - 1];
     }
 
     public int read() {

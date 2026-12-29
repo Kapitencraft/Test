@@ -93,7 +93,6 @@ public class ClassFile {
         reader.skip(4); //skip version info
         int cPoolCount = reader.read2b() - 1;
         ConstantPoolReader cpReader = new ConstantPoolReader(cPoolCount);
-        reader.setCpReader(cpReader);
 
         for (int i = 0; i < cPoolCount; i++) {
             int tagId = reader.read();
@@ -114,6 +113,7 @@ public class ClassFile {
                 default -> throw new IllegalArgumentException("no tag with id: " + tagId);
             }
         }
+        reader.setCps(cpReader.build());
         short modifiers = (short) reader.read2b();
         ConstantClassInfo thisClass = reader.readCpEntry();
         int superClassIdx = reader.read2b();
@@ -121,7 +121,7 @@ public class ClassFile {
         if (superClassIdx == 0) {
             superClass = null;
         } else {
-            superClass = cpReader.get(superClassIdx);
+            superClass = reader.getCp(superClassIdx);
         }
         int interfaceCount = reader.read2b();
         ConstantClassInfo[] interfaces = new ConstantClassInfo[interfaceCount];

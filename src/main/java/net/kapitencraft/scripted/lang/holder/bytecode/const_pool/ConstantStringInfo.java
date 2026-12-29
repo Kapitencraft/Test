@@ -5,6 +5,7 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantStringInfo(ConstantUtf8Info string) implements LoadableCPEntry {
     public static ConstantStringInfo create(String value) {
@@ -23,8 +24,7 @@ public record ConstantStringInfo(ConstantUtf8Info string) implements LoadableCPE
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        ConstantStringInfo info = new ConstantStringInfo(cpReader.get(reader.read2b()));
-        cpReader.add(info);
+        cpReader.add(new Baked(reader.read2b()));
     }
 
     @Override
@@ -41,6 +41,11 @@ public record ConstantStringInfo(ConstantUtf8Info string) implements LoadableCPE
         @Override
         public void write(CacheBuffer buffer) {
             buffer.writeShort(string);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantStringInfo((ConstantUtf8Info) valuesGetter.apply(string));
         }
     }
 }

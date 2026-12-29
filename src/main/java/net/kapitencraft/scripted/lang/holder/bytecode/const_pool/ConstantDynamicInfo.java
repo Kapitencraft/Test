@@ -4,6 +4,7 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public class ConstantDynamicInfo implements ConstantPoolEntry {
     @Override
@@ -25,6 +26,11 @@ public class ConstantDynamicInfo implements ConstantPoolEntry {
         @Override
         public void write(CacheBuffer buffer) {
 
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantDynamicInfo();
         }
     }
 }

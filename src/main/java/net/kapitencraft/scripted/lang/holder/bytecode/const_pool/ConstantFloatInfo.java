@@ -5,11 +5,12 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantFloatInfo(float value) implements LoadableCPEntry {
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        cpReader.add(new ConstantFloatInfo(Float.intBitsToFloat(reader.read4b())));
+        cpReader.add(new Baked(Float.intBitsToFloat(reader.read4b())));
     }
 
     @Override
@@ -37,6 +38,11 @@ public record ConstantFloatInfo(float value) implements LoadableCPEntry {
         @Override
         public void write(CacheBuffer buffer) {
             buffer.writeInt(Float.floatToIntBits(value));
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantFloatInfo(value);
         }
     }
 }

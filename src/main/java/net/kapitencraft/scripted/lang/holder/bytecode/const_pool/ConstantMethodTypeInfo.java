@@ -5,6 +5,7 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantMethodTypeInfo(ConstantUtf8Info descriptor) implements ConstantPoolEntry {
 
@@ -20,8 +21,7 @@ public record ConstantMethodTypeInfo(ConstantUtf8Info descriptor) implements Con
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        ConstantMethodTypeInfo info = new ConstantMethodTypeInfo(reader.readCpEntry());
-        cpReader.add(info);
+        cpReader.add(new Baked(reader.read2b()));
     }
 
     public record Baked(int descriptorIndex) implements ConstantPoolEntry.Baked {
@@ -33,6 +33,11 @@ public record ConstantMethodTypeInfo(ConstantUtf8Info descriptor) implements Con
         @Override
         public void write(CacheBuffer buffer) {
             buffer.writeShort(descriptorIndex);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantMethodTypeInfo((ConstantUtf8Info) valuesGetter.apply(descriptorIndex));
         }
     }
 }

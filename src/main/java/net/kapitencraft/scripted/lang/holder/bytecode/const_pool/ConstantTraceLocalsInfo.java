@@ -6,12 +6,13 @@ import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
 import java.util.Arrays;
+import java.util.function.Function;
 
 public record ConstantTraceLocalsInfo(byte[] data) implements ConstantPoolEntry {
 
     public static void read(BytecodeReader reader, ConstantPoolReader reader1) {
         int length = reader.read2b();
-        reader1.add(new ConstantTraceLocalsInfo(reader.readArray(length)));
+        reader1.add(new Baked(reader.readArray(length)));
     }
 
     @Override
@@ -35,6 +36,11 @@ public record ConstantTraceLocalsInfo(byte[] data) implements ConstantPoolEntry 
         public void write(CacheBuffer buffer) {
             buffer.writeShort(data.length);
             buffer.writeArray(data);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantTraceLocalsInfo(data);
         }
     }
 }

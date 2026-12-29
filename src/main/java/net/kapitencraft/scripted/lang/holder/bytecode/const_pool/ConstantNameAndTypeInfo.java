@@ -5,14 +5,11 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantNameAndTypeInfo(ConstantUtf8Info name, ConstantUtf8Info descriptor) implements ConstantPoolEntry {
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        ConstantNameAndTypeInfo info = new ConstantNameAndTypeInfo(
-                cpReader.get(reader.read2b()),
-                cpReader.get(reader.read2b())
-        );
-        cpReader.add(info);
+        cpReader.add(new Baked(reader.read2b(), reader.read2b()));
     }
 
     public static ConstantNameAndTypeInfo create(String name, String descriptor) {
@@ -48,6 +45,11 @@ public record ConstantNameAndTypeInfo(ConstantUtf8Info name, ConstantUtf8Info de
         public void write(CacheBuffer buffer) {
             buffer.writeShort(name);
             buffer.writeShort(desc);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantNameAndTypeInfo((ConstantUtf8Info) valuesGetter.apply(name), (ConstantUtf8Info) valuesGetter.apply(desc));
         }
     }
 }

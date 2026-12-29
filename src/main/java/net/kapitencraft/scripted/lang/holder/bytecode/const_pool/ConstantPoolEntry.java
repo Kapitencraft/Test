@@ -4,6 +4,7 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public interface ConstantPoolEntry {
 
@@ -16,5 +17,7 @@ public interface ConstantPoolEntry {
         byte getTag();
 
         void write(CacheBuffer buffer);
+
+        ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter);
     }
 }

@@ -6,12 +6,12 @@ import net.kapitencraft.scripted.lang.exe.lambda.ScriptedMethodHandle;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantMethodHandleInfo(byte kind, ConstantObjRefInfo obj) implements LoadableCPEntry {
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        ConstantMethodHandleInfo info = new ConstantMethodHandleInfo((byte) reader.read(), cpReader.get(reader.read2b()));
-        cpReader.add(info);
+        cpReader.add(new Baked((byte) reader.read(), reader.read2b()));
     }
 
     @Override
@@ -44,6 +44,11 @@ public record ConstantMethodHandleInfo(byte kind, ConstantObjRefInfo obj) implem
         public void write(CacheBuffer buffer) {
             buffer.writeByte(kind);
             buffer.writeShort(objIndex);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantMethodHandleInfo(kind, (ConstantObjRefInfo) valuesGetter.apply(objIndex));
         }
     }
 }

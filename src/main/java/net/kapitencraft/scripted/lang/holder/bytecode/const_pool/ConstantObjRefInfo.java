@@ -10,6 +10,7 @@ import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 import net.kapitencraft.tool.StringReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public class ConstantObjRefInfo implements ConstantPoolEntry {
     public final ConstantClassInfo clazz; //Class Info
@@ -34,8 +35,7 @@ public class ConstantObjRefInfo implements ConstantPoolEntry {
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader, byte tag) {
-        ConstantObjRefInfo info = new ConstantObjRefInfo(cpReader.get(reader.read2b()), cpReader.get(reader.read2b()), tag);
-        cpReader.add(info);
+        cpReader.add(new Baked(tag, reader.read2b(), reader.read2b()));
     }
 
     @Override
@@ -71,6 +71,15 @@ public class ConstantObjRefInfo implements ConstantPoolEntry {
         public void write(CacheBuffer buffer) {
             buffer.writeShort(classIndex);
             buffer.writeShort(nameIndex);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantObjRefInfo(
+                    (ConstantClassInfo) valuesGetter.apply(classIndex),
+                    (ConstantNameAndTypeInfo) valuesGetter.apply(nameIndex),
+                    tag
+            );
         }
     }
 }

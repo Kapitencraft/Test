@@ -5,11 +5,12 @@ import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantDoubleInfo(double value) implements LoadableCPEntry {
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
-        cpReader.add(new ConstantDoubleInfo(Double.longBitsToDouble(
+        cpReader.add(new Baked(Double.longBitsToDouble(
                 (long) reader.read4b() << 32 | reader.read4b()
         )));
     }
@@ -41,6 +42,11 @@ public record ConstantDoubleInfo(double value) implements LoadableCPEntry {
             long l = Double.doubleToLongBits(value);
             buffer.writeInt((int) (l >> 32));
             buffer.writeInt((int) l);
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantDoubleInfo(value);
         }
     }
 }

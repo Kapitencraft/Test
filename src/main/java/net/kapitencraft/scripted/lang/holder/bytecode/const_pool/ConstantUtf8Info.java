@@ -8,6 +8,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.util.function.Function;
 
 public record ConstantUtf8Info(String value) implements ConstantPoolEntry {
     public static ConstantUtf8Info create(String val) {
@@ -30,7 +31,7 @@ public record ConstantUtf8Info(String value) implements ConstantPoolEntry {
         DataInputStream stream = new DataInputStream(reader);
         try {
             String s = stream.readUTF();
-            cpReader.add(ConstantUtf8Info.create(s));
+            cpReader.add(new Baked(s));
         } catch (IOException e) {
             System.err.println("error loading string: " + e.getMessage());
             throw new RuntimeException(e);
@@ -51,6 +52,11 @@ public record ConstantUtf8Info(String value) implements ConstantPoolEntry {
             } catch (Exception e) {
                 System.err.println("error saving value: " + e.getMessage());
             }
+        }
+
+        @Override
+        public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
+            return new ConstantUtf8Info(value);
         }
     }
 }
