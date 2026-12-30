@@ -3,15 +3,11 @@ package net.kapitencraft.scripted.lang.holder.class_ref;
 import net.kapitencraft.scripted.lang.holder.class_ref.generic.GenericStack;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 
-import java.util.function.UnaryOperator;
-
-public class ClassWrapper extends ClassReference {
-    private final UnaryOperator<ScriptedClass> target;
+public class ArrayClassReference extends ClassReference {
     private final ClassReference origin;
 
-    public ClassWrapper(String name, String pck, UnaryOperator<ScriptedClass> target, ClassReference origin) {
+    public ArrayClassReference(String name, String pck, ClassReference origin) {
         super(name, pck);
-        this.target = target;
         this.origin = origin;
     }
 
@@ -22,10 +18,10 @@ public class ClassWrapper extends ClassReference {
 
     @Override
     public ScriptedClass get(GenericStack generics) {
-        return target.apply(origin.get(generics));
+        return origin.get(generics).array();
     }
 
-    public ClassReference getOriginal() {
+    public ClassReference getCompoundType() {
         return origin;
     }
 }

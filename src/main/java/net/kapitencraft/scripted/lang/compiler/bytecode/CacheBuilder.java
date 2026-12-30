@@ -18,7 +18,7 @@ import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantStringInfo;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
-import net.kapitencraft.scripted.lang.holder.class_ref.ClassWrapper;
+import net.kapitencraft.scripted.lang.holder.class_ref.ArrayClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.scripted.lang.holder.token.TokenType;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
@@ -216,9 +216,9 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         cache(expr.right);
         convertToStringIfNecessary(operator.type(), expr.executor, expr.right.retType());
 
-        if (expr.signature != null) {
+        if (expr.descriptor != null) {
             OperationType operation = OperationType.of(operator.type());
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, expr.executor, operation.getMethodName(), expr.signature);
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, expr.executor, operation.getMethodName(), expr.descriptor);
         } else {
             if (hadRetain) { //if the result of a binary expression is ignored, we don't need to do its calculation as it is pure without side effects
                 final ClassReference executor = expr.executor;
@@ -250,9 +250,9 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     private void convertToStringIfNecessary(TokenType operator, ClassReference executor, ClassReference objType) {
         if (operator == TokenType.ADD && executor.is(VarTypeManager.STRING) && !objType.is(VarTypeManager.STRING)) {
             if (objType.get().isPrimitive())
-                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "valueOf(" + VarTypeManager.getClassName(objType.get()) + ")");
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "(" + VarTypeManager.getClassName(objType.get()) + ")Lscripted/lang/String;");
             else {
-                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.OBJECT, "toString", "toString()");
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.OBJECT, "toString", "()Lscripted/lang/String;");
             }
         }
     }
@@ -408,7 +408,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         for (Expr capture : expr.captures) {
             cache(capture);
         }
-        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.signature, expr.captures.length, 0));
+        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.retType, expr.descriptor, expr.name, expr.captures.length, 0));
         return null;
     }
 
@@ -425,7 +425,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
                 expr.virtual ? Opcode.INVOKE_VIRTUAL : Opcode.INVOKE_STATIC,
                 expr.declaring,
                 expr.name.lexeme(),
-                expr.signature
+                expr.descriptor
         );
         if (expr.retType.is(VarTypeManager.VOID))
             ignoredExprResult = true;
@@ -477,7 +477,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     @Override
     public Void visitStaticMethodRefExpr(Expr.StaticMethodRef expr) {
         byteCodeBuilder.changeLineIfNecessary(expr.name);
-        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.signature, 0, 0));
+        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.obj, expr.descriptor, expr.name.lexeme(), 0, 0));
         return null;
     }
 
@@ -608,7 +608,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         for (Expr capture : expr.captures) {
             cache(capture);
         }
-        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.signature, expr.captures.length, 0));
+        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.declaring, expr.descriptor, expr.name, expr.captures.length, 0));
         return null;
     }
 
@@ -667,17 +667,15 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         cacheIfNN(expr.start);
         cacheIfNN(expr.end);
         cacheIfNN(expr.interval);
-        ClassReference original = ((ClassWrapper) expr.object.retType()).getOriginal();
+        ClassReference original = ((ArrayClassReference) expr.object.retType()).getCompoundType();
 
         String typeName = SliceHelper.getSlicerTypeName(original);
 
         String name = typeName + SliceHelper.getSlicerName(expr.start != null, expr.end != null, expr.interval != null);
         StringBuilder signature = new StringBuilder();
+        String arrayType = typeName.equals("object") ? "[Lscripted/lang/Object;" : VarTypeManager.getClassName(expr.object.retType());
         signature.append("(");
-        if (typeName.equals("object")) {
-            signature.append("[Lscripted/lang/Object;");
-        } else
-            signature.append(VarTypeManager.getClassName(expr.object.retType()));
+        signature.append(arrayType);
         if (expr.start != null) {
             signature.append("I");
         }
@@ -688,11 +686,12 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             signature.append("I");
         }
         signature.append(")");
+        signature.append(arrayType);
         byteCodeBuilder.addInfoInstruction(
                 Opcode.INVOKE_STATIC,
                 VarTypeManager.getClassForName("scripted.lang.SlicerImpl"),
                 name,
-                name + signature
+                signature.toString()
         );
         retainExprResult = hadRetain;
         return null;
@@ -702,7 +701,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitSwitchExpr(Expr.Switch expr) {
         cacheRetained(expr.provider);
         if (expr.isEnum) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.ENUM, "ordinal", "ordinal()");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.ENUM, "ordinal", "()I");
         }
         int instDefaultPatch = byteCodeBuilder.size();
 
@@ -759,7 +758,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitMethodRefExpr(Expr.MethodRef expr) {
         byteCodeBuilder.changeLineIfNecessary(expr.name);
         cache(expr.obj);
-        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.signature, 1, 1));
+        byteCodeBuilder.add(new InvokeDynamicInstruction(expr.obj.retType(), expr.descriptor, expr.name.lexeme(), 1, 1));
         return null;
     }
 
@@ -923,14 +922,14 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         byteCodeBuilder.changeLineIfNecessary(expr.keyword);
         byteCodeBuilder.addClassInfoInstruction(Opcode.NEW, expr.target);
 
-        if (expr.signature != null) {
+        if (expr.descriptor != null) {
             if (retainExprResult) {
                 byteCodeBuilder.addSimple(Opcode.DUP);
             } else {
                 ignoredExprResult = true;
             }
             saveArgs(expr.args);
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, expr.target, "<init>", expr.signature);
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, expr.target, "<init>", expr.descriptor);
         }
 
         return null;
@@ -1254,7 +1253,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     private void addValues(ClassReference executor) {
         if (executor.is(VarTypeManager.STRING)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("scripted.lang.System"), "combine", "combine(Lscripted/lang/String;Lscripted/lang/String;)");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("scripted.lang.System"), "combine", "(Lscripted/lang/String;Lscripted/lang/String;)Lscripted/lang/String;");
         } else
             byteCodeBuilder.addSimple(getAdd(executor));
     }
@@ -1262,9 +1261,9 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     private void raiseToPower(ClassReference executor) {
         ClassReference math = VarTypeManager.getClassForName("scripted.lang.Math");
         if (executor.is(VarTypeManager.DOUBLE)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "pow(DD)");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "(DD)D");
         } else if (executor.is(VarTypeManager.INTEGER)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "pow(II)");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "(II)I");
         }
     }
 

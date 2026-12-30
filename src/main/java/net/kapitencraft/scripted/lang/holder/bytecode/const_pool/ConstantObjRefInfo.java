@@ -27,13 +27,6 @@ public class ConstantObjRefInfo implements ConstantPoolEntry {
         return new ConstantObjRefInfo(ConstantClassInfo.create(owner), ConstantNameAndTypeInfo.create(name, description), tag);
     }
 
-    public static ConstantObjRefInfo fromSignature(String signature) {
-        StringReader reader = new StringReader(signature);
-        ClassReference type = VarTypeManager.parseType(reader);
-        String name = reader.readUntil('(');
-        return create(type, name, reader.getRemaining(), (byte) 10);
-    }
-
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader, byte tag) {
         cpReader.add(new Baked(tag, reader.read2b(), reader.read2b()));
     }

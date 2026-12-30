@@ -7,7 +7,7 @@ import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
-import net.kapitencraft.scripted.lang.holder.class_ref.ClassWrapper;
+import net.kapitencraft.scripted.lang.holder.class_ref.ArrayClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.PrimitiveClass;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 import net.kapitencraft.scripted.lang.oop.field.NativeField;
@@ -234,7 +234,7 @@ public class NativeClassLoader {
             return reference;
         }
         if (reference instanceof Object[] objects) {
-            ClassReference componentType = ((ClassWrapper) type).getOriginal();
+            ClassReference componentType = ((ArrayClassReference) type).getCompoundType();
             return Arrays.stream(objects).map(o -> extractNative(o, componentType)).toArray(Object[]::new);
         }
         if (reference instanceof NativeClassInstance NCI) {

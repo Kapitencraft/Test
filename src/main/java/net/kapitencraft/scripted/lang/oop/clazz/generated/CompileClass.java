@@ -202,7 +202,7 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
                 infos[i[0]++] = new MethodInfo(
                         method.modifiers(),
                         s,
-                        method.getMethodTypeSignature(this),
+                        method.getMethodDescriptor(),
                         attributes.toArray(new AttributeInfo[0])
                 );
             }

@@ -283,7 +283,7 @@ public class Disassembler {
     private static int invoke(Opcode opcode, byte[] code, int offset, RuntimeClass owner) {
         int id = read2b(code, offset + 1);
         ConstantObjRefInfo constant = owner.getConstant(id);
-        String signature = constant.nameAndType.descriptor().value();
+        String signature = constant.nameAndType.toSignature();
         System.out.printf("%-16s %4d:  %s%s\n", opcode, id, constant.clazz.getValue(), signature);
         return offset + 3;
     }

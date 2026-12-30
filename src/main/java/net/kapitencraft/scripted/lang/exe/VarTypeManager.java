@@ -3,6 +3,7 @@ package net.kapitencraft.scripted.lang.exe;
 import net.kapitencraft.scripted.lang.exe.natives.NativeClassLoader;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
+import net.kapitencraft.scripted.lang.holder.class_ref.ArrayClassReference;
 import net.kapitencraft.scripted.lang.holder.class_ref.SourceReference;
 import net.kapitencraft.scripted.lang.holder.class_ref.generic.GenericClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
@@ -243,15 +244,14 @@ public class VarTypeManager {
 
     public static String getClassName(ClassReference reference) {
         if (reference.exists()) return getClassName(reference.get());
-        else return "L" + reference.absoluteName().replaceAll("\\.", "/") + ";";
+        if (reference instanceof ArrayClassReference wrapper) {
+            return "[" + getClassName(wrapper.getCompoundType());
+        }
+        return "L" + reference.absoluteName().replaceAll("\\.", "/") + ";";
     }
 
-    public static String getMethodSignature(ScriptedClass target, String name, ClassReference[] argTypes) {
-        return getClassName(target) + getMethodSignatureNoTarget(name, argTypes);
-    }
-
-    public static String getMethodSignatureNoTarget(String name, ClassReference[] argTypes) {
-        return name + "(" + getArgsSignature(argTypes) + ")";
+    public static String getMethodDescriptor(ClassReference[] argTypes, ClassReference retType) {
+        return "(" + getArgsSignature(argTypes) + ")" + getClassName(retType);
     }
 
     public static String getArgsSignature(ClassReference[] argTypes) {

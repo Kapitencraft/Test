@@ -8,7 +8,7 @@
           "type": "Token",
           "ordinal": "byte",
           "executor": "ClassReference",
-          "signature": "String",
+          "descriptor": "String",
           "fieldOwner": "ClassReference",
           "isStatic": "boolean"
         },
@@ -17,7 +17,7 @@
           "assignType": "Token",
           "ordinal": "int",
           "executor": "ClassReference",
-          "signature": "String",
+          "descriptor": "String",
           "type": "ClassReference",
           "isStatic": "boolean"
         },
@@ -26,7 +26,7 @@
           "right": "Expr",
           "operator": "Token",
           "executor": "ClassReference",
-          "signature": "String"
+          "descriptor": "String"
         },
         "When": {
           "condition": "Expr",
@@ -38,7 +38,7 @@
           "declaring": "ClassReference",
           "name": "Token",
           "args": "Expr[]",
-          "signature": "String",
+          "descriptor": "String",
           "virtual": "Boolean"
         },
         "Get": {
@@ -61,14 +61,14 @@
           "value": "Expr",
           "assignType": "Token",
           "executor": "ClassReference",
-          "signature": "String"
+          "descriptor": "String"
         },
         "SpecialSet": {
           "object": "Expr",
           "name": "Token",
           "type": "ClassReference",
           "assignType": "Token",
-          "signature": "String"
+          "descriptor": "String"
         },
         "StaticSet": {
           "target": "ClassReference",
@@ -76,14 +76,14 @@
           "value": "Expr",
           "assignType": "Token",
           "executor": "ClassReference",
-          "signature": "String"
+          "descriptor": "String"
         },
         "StaticSpecial": {
           "target": "ClassReference",
           "name": "Token",
           "assignType": "Token",
           "executor": "ClassReference",
-          "signature": "String"
+          "descriptor": "String"
         },
         "ArraySet": {
           "object": "Expr",
@@ -92,14 +92,14 @@
           "assignType": "Token",
           "executor": "ClassReference",
           "componentType": "ClassReference",
-          "signature": "String"
+          "descriptor": "String"
         },
         "ArraySpecial": {
           "object": "Expr",
           "index": "Expr",
           "assignType": "Token",
           "executor": "ClassReference",
-          "signature": "String"
+          "descriptor": "String"
         },
         "Slice": {
           "object": "Expr",
@@ -148,7 +148,7 @@
           "keyword": "Token",
           "target": "ClassReference",
           "args": "Expr[]",
-          "signature": "String"
+          "descriptor": "String"
         },
         "ComparisonChain": {
           "entries": "Expr[]",
@@ -157,31 +157,35 @@
         },
         "MethodRef": {
           "obj": "Expr",
-          "signature": "String",
+          "descriptor": "String",
           "name": "Token"
         },
         "StaticMethodRef": {
           "obj": "ClassReference",
-          "signature": "String",
+          "descriptor": "String",
           "name": "Token"
         },
         "ExprLambda": {
           "keyword": "Token",
           "params": "Pair<SourceReference, Token>[]",
           "captures": "Expr[]",
-          "signature": "String",
+          "declaring": "ClassReference",
+          "name": "String",
+          "descriptor": "String",
           "value": "Expr"
         },
         "BlockLambda": {
           "keyword": "Token",
           "params": "Pair<SourceReference, Token>[]",
           "captures": "Expr[]",
-          "signature": "String",
+          "declaring": "ClassReference",
+          "name": "String",
+          "descriptor": "String",
           "value": "Stmt.Block"
         }
       },
       "imports": [
-        "net.kapitencraft.lang.holder.class_ref.SourceReference",
+        "net.kapitencraft.scripted.lang.holder.class_ref.SourceReference",
         "net.kapitencraft.tool.Pair"
       ],
       "fields": {

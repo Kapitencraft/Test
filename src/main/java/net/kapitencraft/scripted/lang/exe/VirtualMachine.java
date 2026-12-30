@@ -172,13 +172,13 @@ public class VirtualMachine {
 
     public static void runMainMethod(ScriptedClass target, String data, boolean profiling, boolean output) {
         if (!target.hasMethod("main")) return;
-        Optional.ofNullable(target.getMethod("main([Lscripted/lang/String;)"))
+        Optional.ofNullable(target.getMethod("main([Lscripted/lang/String;)V"))
                 .ifPresentOrElse(method -> {
                     if (!method.isStatic()) {
                         System.err.println("Non-static method can not be referenced from a static context");
                         return;
                     }
-                    init(new CallFrame(VarTypeManager.getClassName(target) + "main", (RuntimeClass) target, (RuntimeCallable) method, 0));
+                    init(new CallFrame("main([Lscripted/lang/String;)V", (RuntimeClass) target, (RuntimeCallable) method, 0));
                     try {
                         Interpreter.start();
                         push(Arrays.stream(data.split(" ")).map(NativeClassLoader::wrapString).toArray());
@@ -405,7 +405,7 @@ public class VirtualMachine {
                         ConstantObjRefInfo info = owner.getConstant(read2Byte());
                         ScriptedClass type = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(type, 3)) continue;
-                        ScriptedCallable callable = type.getMethod(info.nameAndType.descriptor().value());
+                        ScriptedCallable callable = type.getMethod(info.nameAndType.toSignature());
 
                         int length = callable.argTypes().length;
                         if (!callable.isStatic()) length++; //remove callee too
@@ -418,7 +418,7 @@ public class VirtualMachine {
                         ConstantObjRefInfo info = owner.getConstant(read2Byte());
                         ScriptedClass type = info.clazz.parse();
                         if (invokeStaticInitIfNecessary(type, 3)) continue;
-                        ScriptedCallable referenceCallable = type.getMethod(info.nameAndType.descriptor().value());
+                        ScriptedCallable referenceCallable = type.getMethod(info.nameAndType.toSignature());
 
                         int length = referenceCallable.argTypes().length + 1; //reference object
                         int stackTop = stackIndex - length;
@@ -451,7 +451,7 @@ public class VirtualMachine {
                             break;
                         }
                         ClassInstance instance = (ClassInstance) reference;
-                        String signature = info.nameAndType.descriptor().value();
+                        String signature = info.nameAndType.toSignature();
                         ScriptedClass objType = instance.getType().getClassDeclaringMethod(signature);
 
                         ScriptedCallable callable = objType.getMethod(signature); //virtual invoke of the method
@@ -878,7 +878,7 @@ public class VirtualMachine {
             if (callable.retType().is(VarTypeManager.VOID)) return;
             push(object);
         } else
-            pushCall(new CallFrame(execute.descriptor().value(), (RuntimeClass) owner, (RuntimeCallable) callable, callableStackTop));
+            pushCall(new CallFrame(execute.toSignature(), (RuntimeClass) owner, (RuntimeCallable) callable, callableStackTop));
     }
 
     private static String getStackSnapshot() {
@@ -902,11 +902,11 @@ public class VirtualMachine {
     private static boolean invokeStaticInitIfNecessary(ScriptedClass scriptedClass, int opcodeOffset) {
         if (scriptedClass.isNative() || initialized.contains(scriptedClass)) return false;
         initialized.add(scriptedClass); //add it before so it doesn't create a recursion loop when a static call / get is executed from within the <clinit> method
-        ScriptedCallable method = scriptedClass.getMethod("<clinit>()");
+        ScriptedCallable method = scriptedClass.getMethod("<clinit>()V");
         if (method instanceof RuntimeCallable rc) {
             ip -= opcodeOffset; //reset to the last invoked Opcode, to prevent ip corruption
             frame.stackIndex = stackIndex;
-            pushCall(new CallFrame(VarTypeManager.getClassName(scriptedClass) + "<clinit>", (RuntimeClass) scriptedClass, rc, stackIndex));
+            pushCall(new CallFrame("<clinit>()V", (RuntimeClass) scriptedClass, rc, stackIndex));
             return true;
         }
         return false;

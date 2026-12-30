@@ -1,6 +1,5 @@
 package net.kapitencraft.scripted.lang.func;
 
-import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
@@ -13,9 +12,9 @@ public interface ScriptedCallable {
 
     static Map<String, ScriptedCallable> parseMethods(Map<String, DataMethodContainer> methods) {
         Map<String, ScriptedCallable> map = new HashMap<>();
-        methods.forEach((string, dataMethodContainer) -> {
+        methods.forEach((name, dataMethodContainer) -> {
             for (ScriptedCallable method : dataMethodContainer.methods()) {
-                map.put(VarTypeManager.getMethodSignatureNoTarget(string, method.argTypes()), method);
+                map.put(name + method.getMethodDescriptor(), method);
             }
         });
         return map;
@@ -50,7 +49,7 @@ public interface ScriptedCallable {
      */
     Object call(Object[] arguments);
 
-    default String getMethodTypeSignature(ScriptedClass compileClass) {
+    default String getMethodDescriptor() {
         return "(" + VarTypeManager.getArgsSignature(this.argTypes()) + ")" + VarTypeManager.getClassName(this.retType());
     }
 

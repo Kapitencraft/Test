@@ -101,12 +101,12 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         errorF(loc, "unhandled exception: %s" + thrown.absoluteName());
     }
 
-    private List<Pair<ClassReference, ScriptedCallable>> findFunctionMethodCandidates() {
-        List<Pair<ClassReference, ScriptedCallable>> functionalMethodCandidates = new ArrayList<>();
+    private List<ScriptedCallable> findFunctionMethodCandidates() {
+        List<ScriptedCallable> functionalMethodCandidates = new ArrayList<>();
         for (ClassReference reference : activeArgs.peek()) {
             ScriptedCallable method = VarTypeManager.getFunctionalMethod(reference);
             if (method != null) {
-                functionalMethodCandidates.add(Pair.of(reference, method));
+                functionalMethodCandidates.add(method);
             }
         }
         return functionalMethodCandidates;
@@ -124,10 +124,9 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         }
         //search for overloads
         if (result == VarTypeManager.VOID && operation.getMethodName() != null) {
-            String signature = operation.getMethodName() + "(" + VarTypeManager.getClassName(right) + ")";
-            ScriptedCallable method = left.get().getMethod(signature);
+            ScriptedCallable method = tryFindMethod(operation.getMethodName(), left, new ClassReference[] { right });
             if (method != null && !method.isStatic()) {
-                return new OperationInfo(left, method.retType(), signature);
+                return new OperationInfo(left, method.retType(), method.getMethodDescriptor());
             }
         }
         if (result == VarTypeManager.VOID) {
@@ -184,6 +183,17 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         this.methodThrown.pop();
     }
 
+    private @Nullable ScriptedCallable tryFindMethod(String name, ClassReference objType, ClassReference[] args) {
+        ScriptedClass targetClass = objType.get();
+
+        ScriptedCallable callable;
+        if (!targetClass.hasMethod(name)) {
+            callable = null;
+        } else
+            callable = Util.getVirtualMethod(targetClass, name, args);
+        return callable;
+    }
+
     private MethodData analyseCall(Token name, ClassReference objType, Expr[] args) {
         ClassReference[] argTypes = args(args, objType.get().methods().get(name.lexeme()));
         ScriptedClass targetClass = objType.get();
@@ -195,18 +205,18 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         } else
             callable = Util.getVirtualMethod(targetClass, name.lexeme(), argTypes);
         ClassReference retType = VarTypeManager.VOID.reference();
-        String signature = null;
+        String descriptor = null;
         if (callable != null) {
             retType = checkArguments(args, argTypes, callable, objType, name);
-            signature = VarTypeManager.getMethodSignatureNoTarget(name.lexeme(), callable.argTypes());
+            descriptor = callable.getMethodDescriptor();
             for (ClassReference reference : callable.thrown()) {
                 checkThrown(reference, name);
             }
         }
-        return new MethodData(signature, retType, targetClass.reference(), callable == null || callable.isStatic());
+        return new MethodData(descriptor, retType, targetClass.reference(), callable == null || callable.isStatic());
     }
 
-    private record MethodData(String signature, ClassReference retType, ClassReference declaring, boolean isStatic) {
+    private record MethodData(String descriptor, ClassReference retType, ClassReference declaring, boolean isStatic) {
     }
 
     private ScriptedCallable tryGetConstructorMethod(ClassReference[] argTypes, ScriptedClass scriptedClass, Token loc) {
@@ -226,7 +236,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
     }
 
     private record OperationInfo(ClassReference executor, ClassReference result,
-                                 @Nullable String methodSignature) {
+                                 @Nullable String methodDescriptor) {
         private static final OperationInfo UNKNOWN = new OperationInfo(VarTypeManager.VOID.reference(), VarTypeManager.VOID.reference(), null);
     }
 
@@ -278,13 +288,13 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
     //endregion
 
     @NotNull
-    private LambdaInfo makeLambda(List<Stmt> body, List<Pair<ClassReference, ScriptedCallable>> candidates, Token keyword, Pair<SourceReference, Token>[] params) {
+    private LambdaInfo makeLambda(List<Stmt> body, List<ScriptedCallable> candidates, Token keyword, Pair<SourceReference, Token>[] params) {
         MethodFrame frame = methodFrames.peek();
         Token name = keyword.asIdentifier("lambda$" + frame.name.lexeme() + "$" + frame.getAndIncrementLambdaCount());
 
         if (candidates.size() == 1) {
             varAnalyser.push();
-            ScriptedCallable callable = candidates.getFirst().second();
+            ScriptedCallable callable = candidates.getFirst();
             List<Pair<ClassReference, String>> methodParams = new ArrayList<>();
             List<ClassReference> lambdaParams = new ArrayList<>();
             for (int i1 = 0; i1 < callable.argTypes().length; i1++) {
@@ -292,7 +302,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
                 lambdaParams.add(callable.argTypes()[i1]);
             }
             ClassReference originalReturn = methodReturnType;
-            ClassReference retType = callable.retType().applyGenericsFrom(candidates.getFirst().first());
+            ClassReference retType = callable.retType().applyGenericsFrom(callable.declaringClass());
 
             List<Token> captured = new ArrayList<>();
             //TODO reevaluate local indexes
@@ -333,11 +343,11 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
             );
             methodAdditionSink.accept(Pair.of(name, lambda));
 
-            return new LambdaInfo(captures, finalLambdaParams, name.lexeme(), candidates.getFirst().first());
+            return new LambdaInfo(captures, finalLambdaParams, name.lexeme(), callable.declaringClass(), callable.retType());
         } else {
             for (int i = 0; i < candidates.size(); i++) {
                 varAnalyser.push();
-                ScriptedCallable callable = candidates.get(i).second();
+                ScriptedCallable callable = candidates.get(i);
                 List<Pair<ClassReference, String>> methodParams = new ArrayList<>();
                 for (int i1 = 0; i1 < callable.argTypes().length; i1++) {
                     methodParams.add(Pair.of(callable.argTypes()[i1], params[i1].second().lexeme()));
@@ -347,7 +357,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
                 List<Token> captured = new ArrayList<>();
                 capturedLocals.add(captured);
                 analyseBody(body, name,
-                        callable.retType().applyGenericsFrom(candidates.get(i).first()),
+                        callable.retType().applyGenericsFrom(callable.declaringClass()),
                         callable.thrown(),
                         methodParams,
                         declaring,
@@ -358,11 +368,11 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
                 varAnalyser.pop();
             }
         }
-        return new LambdaInfo(List.of(), new ClassReference[0], "<empty>", VarTypeManager.VOID.reference());
+        return new LambdaInfo(List.of(), new ClassReference[0], "<empty>", VarTypeManager.VOID.reference(), VarTypeManager.VOID.reference());
     }
 
     private record LambdaInfo(List<Expr.SingleIdentifier> localCaptures, ClassReference[] lambdaArgs, String name,
-                              ClassReference declaring) {
+                              ClassReference declaring, ClassReference retType) {
 
     }
 
@@ -576,7 +586,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         if (!methodData.isStatic && expr.object != null)
             analyseExpr(expr.object);
         expr.declaring = methodData.declaring;
-        expr.signature = methodData.signature;
+        expr.descriptor = methodData.descriptor;
         return expr.retType = methodData.retType;
     }
 
@@ -629,17 +639,17 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
             return VarTypeManager.VOID.reference();
         }
         DataMethodContainer container = type.get().methods().get(expr.name.lexeme());
-        List<Pair<ClassReference, ScriptedCallable>> methodCandidates = findFunctionMethodCandidates();
+        List<ScriptedCallable> methodCandidates = findFunctionMethodCandidates();
         for (ScriptedCallable method : container.methods()) {
-            for (Pair<ClassReference, ScriptedCallable> candidate : methodCandidates) {
-                if (method.argTypes().length != candidate.second().argTypes().length)
+            for (ScriptedCallable candidate : methodCandidates) {
+                if (method.argTypes().length != candidate.argTypes().length)
                     continue;
                 GenericStack genericStack = new GenericStack();
-                if (candidate.first() instanceof AppliedGenericsReference appliedGenericsReference)
+                if (candidate.declaringClass() instanceof AppliedGenericsReference appliedGenericsReference)
                     appliedGenericsReference.push(genericStack, null);
-                if (Util.matchArgsSpecific(method.argTypes(), candidate.second().argTypes(), genericStack)) {
-                    expr.signature = VarTypeManager.getMethodSignature(type.get(), expr.name.lexeme(), candidate.second().argTypes());
-                    return expr.retType = candidate.first();
+                if (Util.matchArgsSpecific(method.argTypes(), candidate.argTypes(), genericStack)) {
+                    expr.descriptor = candidate.getMethodDescriptor();
+                    return expr.retType = candidate.declaringClass();
                 }
             }
         }
@@ -737,10 +747,12 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         stmt.keyword = expr.keyword;
         stmt.value = expr.value;
         //TODO: analyse method graph
-        List<Pair<ClassReference, ScriptedCallable>> methodCandidates = findFunctionMethodCandidates();
+        List<ScriptedCallable> methodCandidates = findFunctionMethodCandidates();
 
         LambdaInfo lambdaInfo = makeLambda(Util.newModifyableList(stmt), methodCandidates, expr.keyword, expr.params);
-        expr.signature = VarTypeManager.getMethodSignature(declaring.get(), lambdaInfo.name, lambdaInfo.lambdaArgs);
+        expr.declaring = declaring;
+        expr.name = lambdaInfo.name;
+        expr.descriptor = VarTypeManager.getMethodDescriptor(lambdaInfo.lambdaArgs, lambdaInfo.retType);
         expr.captures = lambdaInfo.localCaptures.toArray(new Expr[0]);
         return expr.retType = lambdaInfo.declaring;
     }
@@ -806,7 +818,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         ScriptedCallable callable = tryGetConstructorMethod(argTypes, expr.target.get(), expr.keyword);
 
         if (callable != null) {
-            expr.signature = VarTypeManager.getMethodSignatureNoTarget("<init>", callable.argTypes());
+            expr.descriptor = callable.getMethodDescriptor();
             for (ClassReference reference : callable.thrown()) {
                 checkThrown(reference, expr.keyword);
             }
@@ -865,10 +877,12 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
     @Override
     public ClassReference visitBlockLambdaExpr(Expr.BlockLambda expr) {
 
-        List<Pair<ClassReference, ScriptedCallable>> candidates = findFunctionMethodCandidates();
+        List<ScriptedCallable> candidates = findFunctionMethodCandidates();
 
         LambdaInfo lambdaInfo = makeLambda(expr.value.statements, candidates, expr.keyword, expr.params);
-        expr.signature = VarTypeManager.getMethodSignature(declaring.get(), lambdaInfo.name, lambdaInfo.lambdaArgs);
+        expr.declaring = declaring;
+        expr.name = lambdaInfo.name;
+        expr.descriptor = VarTypeManager.getMethodDescriptor(lambdaInfo.lambdaArgs, lambdaInfo.retType);
         expr.captures = lambdaInfo.localCaptures.toArray(new Expr[0]);
         return expr.retType = lambdaInfo.declaring;
     }
@@ -985,7 +999,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
 
     @Override
     public ClassReference visitStaticMethodRefExpr(Expr.StaticMethodRef expr) {
-        List<Pair<ClassReference, ScriptedCallable>> methodCandidates = findFunctionMethodCandidates();
+        List<ScriptedCallable> methodCandidates = findFunctionMethodCandidates();
 
         ScriptedClass scriptedClass = expr.obj.get();
 
@@ -993,15 +1007,15 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
 
         if (methodContainer != null) {
             for (ScriptedCallable method : methodContainer.methods()) {
-                for (Pair<ClassReference, ScriptedCallable> candidate : methodCandidates) {
-                    if (method.argTypes().length != candidate.second().argTypes().length)
+                for (ScriptedCallable candidate : methodCandidates) {
+                    if (method.argTypes().length != candidate.argTypes().length)
                         continue;
                     GenericStack genericStack = new GenericStack();
-                    if (candidate.first() instanceof AppliedGenericsReference appliedGenericsReference)
+                    if (candidate.declaringClass() instanceof AppliedGenericsReference appliedGenericsReference)
                         appliedGenericsReference.push(genericStack, null);
-                    if (Util.matchArgsSpecific(method.argTypes(), candidate.second().argTypes(), genericStack)) {
-                        expr.signature = VarTypeManager.getMethodSignature(expr.obj.get(), expr.name.lexeme(), candidate.second().argTypes());
-                        return expr.retType = candidate.first();
+                    if (Util.matchArgsSpecific(method.argTypes(), candidate.argTypes(), genericStack)) {
+                        expr.descriptor = candidate.getMethodDescriptor();
+                        return expr.retType = candidate.declaringClass();
                     }
                 }
             }
@@ -1062,7 +1076,7 @@ public class SemanticAnalyser implements Stmt.Visitor<Void>, Expr.Visitor<ClassR
         OperationInfo info = getOperationInfo(expr.operator, leftType, rightType);
 
         expr.executor = Objects.requireNonNull(info.executor);
-        expr.signature = info.methodSignature;
+        expr.descriptor = info.methodDescriptor;
 
         return expr.retType = info.result;
     }

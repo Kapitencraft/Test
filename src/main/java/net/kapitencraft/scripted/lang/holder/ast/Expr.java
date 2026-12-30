@@ -47,7 +47,7 @@ public interface Expr {
         public Expr value;
         public Token assignType;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -66,7 +66,7 @@ public interface Expr {
         public Expr index;
         public Token assignType;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -102,7 +102,7 @@ public interface Expr {
         public Token assignType;
         public int ordinal;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference type;
         public boolean isStatic;
         public ClassReference retType;
@@ -154,7 +154,7 @@ public interface Expr {
 
     class MethodRef implements Expr {
         public Expr obj;
-        public String signature;
+        public String descriptor;
         public Token name;
         public ClassReference retType;
 
@@ -175,7 +175,7 @@ public interface Expr {
         public Token type;
         public byte ordinal;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference fieldOwner;
         public boolean isStatic;
         public ClassReference retType;
@@ -246,7 +246,7 @@ public interface Expr {
         public Token name;
         public Token assignType;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -265,7 +265,7 @@ public interface Expr {
         public Token name;
         public ClassReference type;
         public Token assignType;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -283,7 +283,9 @@ public interface Expr {
         public Token keyword;
         public Pair<SourceReference, Token>[] params;
         public Expr[] captures;
-        public String signature;
+        public ClassReference declaring;
+        public String name;
+        public String descriptor;
         public Expr value;
         public ClassReference retType;
 
@@ -303,7 +305,7 @@ public interface Expr {
         public ClassReference declaring;
         public Token name;
         public Expr[] args;
-        public String signature;
+        public String descriptor;
         public Boolean virtual;
         public ClassReference retType;
 
@@ -325,7 +327,7 @@ public interface Expr {
         public Token assignType;
         public ClassReference executor;
         public ClassReference componentType;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -361,7 +363,7 @@ public interface Expr {
         public Token keyword;
         public ClassReference target;
         public Expr[] args;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -381,7 +383,7 @@ public interface Expr {
         public Expr value;
         public Token assignType;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override
@@ -433,7 +435,9 @@ public interface Expr {
         public Token keyword;
         public Pair<SourceReference, Token>[] params;
         public Expr[] captures;
-        public String signature;
+        public ClassReference declaring;
+        public String name;
+        public String descriptor;
         public Stmt.Block value;
         public ClassReference retType;
 
@@ -520,7 +524,7 @@ public interface Expr {
 
     class StaticMethodRef implements Expr {
         public ClassReference obj;
-        public String signature;
+        public String descriptor;
         public Token name;
         public ClassReference retType;
 
@@ -540,7 +544,7 @@ public interface Expr {
         public Expr right;
         public Token operator;
         public ClassReference executor;
-        public String signature;
+        public String descriptor;
         public ClassReference retType;
 
         @Override

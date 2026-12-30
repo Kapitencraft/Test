@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
+import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.exe.load.ClassLoader;
 import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
@@ -50,7 +51,7 @@ public class SkeletonMethod implements ScriptedCallable {
     }
 
     public static SkeletonMethod createConstructor(OperationHolder decl, ClassReference type) {
-        return create(decl.params(), decl.thrown(), type, type, 0);
+        return create(decl.params(), decl.thrown(), VarTypeManager.VOID.reference(), type, 0);
     }
 
     public static SkeletonMethod createNative(ClassReference[] args, ClassReference[] thrown, ClassReference retType, int modifiers, ClassReference declaring) {

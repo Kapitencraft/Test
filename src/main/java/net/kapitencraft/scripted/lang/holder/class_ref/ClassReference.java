@@ -65,7 +65,7 @@ public class ClassReference implements Supplier<ScriptedClass> {
     }
 
     public ClassReference array() {
-        return new ClassWrapper(this.name + "[]", this.pck, ScriptedClass::array, this);
+        return new ArrayClassReference(this.name + "[]", this.pck, this);
     }
 
     @Override

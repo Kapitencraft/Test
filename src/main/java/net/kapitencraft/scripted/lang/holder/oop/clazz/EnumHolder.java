@@ -370,7 +370,7 @@ public record EnumHolder(ClassReference target, int modifiers,
             };
             call.declaring = VarTypeManager.ENUM;
             call.retType = VarTypeManager.VOID.reference();
-            call.signature = "<init>(Lscripted/lang/String;I)";
+            call.descriptor = "(Lscripted/lang/String;I)";
             expression.expression = call;
         }
         original.addFirst(expression);

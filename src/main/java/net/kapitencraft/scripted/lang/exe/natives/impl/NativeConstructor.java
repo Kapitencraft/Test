@@ -31,7 +31,7 @@ public class NativeConstructor implements ScriptedCallable {
 
     @Override
     public ClassReference retType() {
-        return type;
+        return VarTypeManager.VOID.reference();
     }
 
     @Override

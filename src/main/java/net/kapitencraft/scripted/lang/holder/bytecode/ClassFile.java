@@ -90,10 +90,10 @@ public class ClassFile {
         if (reader.read4b() != MAGIC) {
             throw new IllegalArgumentException("magic number is wrong");
         }
-        reader.skip(4); //skip version info
+        int minorVersion = reader.read2b();
+        int majorVersion = reader.read2b();
         int cPoolCount = reader.read2b() - 1;
         ConstantPoolReader cpReader = new ConstantPoolReader(cPoolCount);
-
         for (int i = 0; i < cPoolCount; i++) {
             int tagId = reader.read();
             switch (tagId) {
@@ -114,6 +114,7 @@ public class ClassFile {
             }
         }
         reader.setCps(cpReader.build());
+
         short modifiers = (short) reader.read2b();
         ConstantClassInfo thisClass = reader.readCpEntry();
         int superClassIdx = reader.read2b();
@@ -167,7 +168,7 @@ public class ClassFile {
         String value = thisClass.getValue();
 
         int pckNameSplit = value.lastIndexOf('/');
-        String pck = value.substring(1, pckNameSplit).replaceAll("/", ".");
+        String pck = value.substring(1, pckNameSplit).replace("/", ".");
         String name = value.substring(pckNameSplit + 1, value.length() - 1);
         return new RuntimeClass(
                 cpReader.build(),
