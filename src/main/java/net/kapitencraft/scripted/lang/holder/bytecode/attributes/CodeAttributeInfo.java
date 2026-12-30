@@ -9,6 +9,7 @@ public class CodeAttributeInfo implements AttributeInfo {
     short maxStack;
     short maxLocals; //why is this a short?
     public Chunk chunk;
+    private AttributeInfo[] attributes = new AttributeInfo[0];
 
     public static CodeAttributeInfo create(Chunk chunk) {
         CodeAttributeInfo info = new CodeAttributeInfo();
@@ -27,16 +28,20 @@ public class CodeAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
-        buffer.writeShort(maxStack);
-        buffer.writeShort(maxLocals);
+    public void write(BytecodeBuffer bytecodeBuilder) {
+        bytecodeBuilder.writeShort(maxStack);
+        bytecodeBuilder.writeShort(maxLocals);
         byte[] code = chunk.code();
-        buffer.writeInt(code.length);
-        buffer.writeArray(code);
+        bytecodeBuilder.writeInt(code.length);
+        bytecodeBuilder.writeArray(code);
         Chunk.ExceptionHandler[] handlers = chunk.handlers();
-        buffer.writeShort(handlers.length);
+        bytecodeBuilder.writeShort(handlers.length);
         for (Chunk.ExceptionHandler handler : handlers) {
-            handler.toStream(buffer);
+            handler.toStream(bytecodeBuilder);
+        }
+        bytecodeBuilder.writeShort(this.attributes.length);
+        for (AttributeInfo attribute : this.attributes) {
+            bytecodeBuilder.cache(attribute);
         }
     }
 
@@ -51,6 +56,12 @@ public class CodeAttributeInfo implements AttributeInfo {
             handlers[i] = Chunk.ExceptionHandler.read(reader);
         }
         info.chunk = new Chunk(code, handlers);
+        int attributesCount = reader.read2b();
+        AttributeInfo[] attributes = new AttributeInfo[attributesCount];
+        for (int i = 0; i < attributesCount; i++) {
+            attributes[i] = AttributeInfo.readInfo(reader);
+        }
+        info.attributes = attributes;
 
         return info;
     }

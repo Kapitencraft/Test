@@ -15,7 +15,7 @@ public class CacheBuffer extends OutputStream {
     }
 
     @Override
-    public void write(int b) throws IOException {
+    public void write(int b) {
         this.buffer.add((byte) b);
     }
 

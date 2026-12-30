@@ -45,7 +45,7 @@ public class BootstrapMethodsAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
+    public void write(BytecodeBuffer bytecodeBuilder) {
         bytecodeBuilder.writeShort(entries.length);
         for (Entry entry : entries) {
             bytecodeBuilder.extractCPEntry(entry.methodHandleInfo);

@@ -1,5 +1,6 @@
 package net.kapitencraft.scripted.lang.holder.bytecode;
 
+import net.kapitencraft.scripted.lang.compiler.bytecode.BytecodeBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
 import net.kapitencraft.tool.Pair;
@@ -15,7 +16,7 @@ public record LineNumberTable(Pair<Integer, Integer>[] lines) {
         return lines[i].second();
     }
 
-    public void write(CacheBuffer buffer) {
+    public void write(BytecodeBuffer buffer) {
         buffer.writeShort(lines.length);
         for (Pair<Integer, Integer> line : lines()) {
             //pc = left, line = right

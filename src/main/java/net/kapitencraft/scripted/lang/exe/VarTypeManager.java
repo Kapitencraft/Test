@@ -21,13 +21,13 @@ import java.util.stream.Collectors;
 
 public class VarTypeManager {
     private static final Package root = new Package("");
-    private static final Package LANG_ROOT = getOrCreatePackage("scripted.lang");
+    private static final Package LANG_ROOT = getOrCreatePackage("java.lang");
     private static final Package ANNOTATION_PCK = LANG_ROOT.getOrCreatePackage("annotations");
 
     private static final HashMap<String, ScriptedClass> flatMap = new HashMap<>();
 
     private static PrimitiveClass registerPrimitive(PrimitiveClass primitiveClass) {
-        VarTypeManager.getOrCreatePackage("scripted.lang").addClass(primitiveClass.name(), primitiveClass);
+        VarTypeManager.getOrCreatePackage("java.lang").addClass(primitiveClass.name(), primitiveClass);
         return primitiveClass;
     }
 
@@ -39,9 +39,9 @@ public class VarTypeManager {
     public static final PrimitiveClass CHAR = registerPrimitive(new CharacterClass());
     public static final PrimitiveClass VOID = registerPrimitive(new VoidClass());
 
-    public static final ClassReference OBJECT = getOrCreateClass("Object", "scripted.lang");
+    public static final ClassReference OBJECT = getOrCreateClass("Object", "java.lang");
 
-    public static final ClassReference ENUM = getOrCreateClass("Enum", "scripted.lang");
+    public static final ClassReference ENUM = getOrCreateClass("Enum", "java.lang");
 
     static {
         NativeClassLoader.load(); //load natives before actual java project

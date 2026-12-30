@@ -20,7 +20,11 @@ public class BytecodeBuffer {
     public void cache(AttributeInfo info) {
         extractCPEntry(ConstantUtf8Info.create(info.name()));
         bytes.writeInt(info.length());
-        info.write(bytes, this);
+        info.write(this);
+    }
+
+    public void writeByte(int i) {
+        bytes.write(i);
     }
 
     public void writeShort(int i) {

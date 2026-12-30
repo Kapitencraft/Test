@@ -42,7 +42,7 @@ public class ExceptionsAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
+    public void write(BytecodeBuffer bytecodeBuilder) {
         bytecodeBuilder.writeShort(this.classInfos.length);
         for (ConstantClassInfo info : classInfos) {
             bytecodeBuilder.extractCPEntry(info);

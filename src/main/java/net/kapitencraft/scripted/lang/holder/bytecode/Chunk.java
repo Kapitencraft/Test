@@ -1,5 +1,6 @@
 package net.kapitencraft.scripted.lang.holder.bytecode;
 
+import net.kapitencraft.scripted.lang.compiler.bytecode.BytecodeBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.Opcode;
@@ -189,7 +190,7 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
      */
     public record ExceptionHandler(int startOp, int endOp, int handlerOp, int catchType) {
 
-        public void toStream(CacheBuffer buffer) {
+        public void toStream(BytecodeBuffer buffer) {
             buffer.writeShort(startOp);
             buffer.writeShort(endOp);
             buffer.writeShort(handlerOp);

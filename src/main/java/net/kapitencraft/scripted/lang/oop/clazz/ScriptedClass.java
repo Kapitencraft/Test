@@ -50,7 +50,7 @@ public interface ScriptedClass {
      */
     @Deprecated
     default ScriptedClass checkOperation(OperationType type, ClassReference other) {
-        return type == OperationType.ADDITION && "scripted.lang.String".equals(this.absoluteName()) ?
+        return type == OperationType.ADDITION && "java.lang.String".equals(this.absoluteName()) ?
                 VarTypeManager.STRING.get() :
                 type.is(TokenTypeCategory.EQUALITY) && other.is(this) ?
                         VarTypeManager.BOOLEAN :

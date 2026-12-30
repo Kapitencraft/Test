@@ -172,13 +172,13 @@ public class VirtualMachine {
 
     public static void runMainMethod(ScriptedClass target, String data, boolean profiling, boolean output) {
         if (!target.hasMethod("main")) return;
-        Optional.ofNullable(target.getMethod("main([Lscripted/lang/String;)V"))
+        Optional.ofNullable(target.getMethod("main([Ljava/lang/String;)V"))
                 .ifPresentOrElse(method -> {
                     if (!method.isStatic()) {
                         System.err.println("Non-static method can not be referenced from a static context");
                         return;
                     }
-                    init(new CallFrame("main([Lscripted/lang/String;)V", (RuntimeClass) target, (RuntimeCallable) method, 0));
+                    init(new CallFrame("main([Ljava/lang/String;)V", (RuntimeClass) target, (RuntimeCallable) method, 0));
                     try {
                         Interpreter.start();
                         push(Arrays.stream(data.split(" ")).map(NativeClassLoader::wrapString).toArray());

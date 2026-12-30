@@ -19,10 +19,10 @@ public record LocalVariableTable(Entry[] entries) {
         return Pair.of("UNKNOWN", "V");
     }
 
-    public void write(CacheBuffer buffer, BytecodeBuffer builder) {
-        buffer.writeShort(entries.length);
+    public void write(BytecodeBuffer builder) {
+        builder.writeShort(entries.length);
         for (Entry entry : entries) {
-            entry.write(buffer, builder);
+            entry.write(builder);
         }
     }
 
@@ -41,12 +41,12 @@ public record LocalVariableTable(Entry[] entries) {
 
     private record Entry(int startPc, int length, String name, String type, int index) {
 
-        private void write(CacheBuffer buffer, BytecodeBuffer builder) {
-            buffer.writeShort(startPc);
-            buffer.writeShort(length);
+        private void write(BytecodeBuffer builder) {
+            builder.writeShort(startPc);
+            builder.writeShort(length);
             builder.extractCPEntry(ConstantUtf8Info.create(name));
             builder.extractCPEntry(ConstantUtf8Info.create(type));
-            buffer.writeShort(index);
+            builder.writeShort(index);
         }
 
         private static Entry read(BytecodeReader reader) {

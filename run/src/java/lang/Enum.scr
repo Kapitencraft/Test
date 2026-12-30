@@ -1,4 +1,4 @@
-package scripted.lang;
+package java.lang;
 
 class Enum {
     final String name;

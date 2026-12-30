@@ -1,8 +1,8 @@
 package vm_test;
 
 import vm_test.EnumTest as ET;
-import scripted.lang.annotations.Retention;
-import scripted.lang.annotations.RetentionPolicy;
+import java.lang.annotations.Retention;
+import java.lang.annotations.RetentionPolicy;
 
 @Retention(RetentionPolicy.SOURCE)
 annotation AnnotationTest {

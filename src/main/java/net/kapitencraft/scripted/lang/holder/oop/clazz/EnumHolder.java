@@ -370,7 +370,7 @@ public record EnumHolder(ClassReference target, int modifiers,
             };
             call.declaring = VarTypeManager.ENUM;
             call.retType = VarTypeManager.VOID.reference();
-            call.descriptor = "(Lscripted/lang/String;I)";
+            call.descriptor = "(Ljava/lang/String;I)";
             expression.expression = call;
         }
         original.addFirst(expression);

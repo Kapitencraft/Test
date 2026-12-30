@@ -144,7 +144,7 @@ public class JavaHolderParser extends AbstractJavaParser implements HolderParser
             errorF(
                     packageDecl,
                     "package path '%s' does not match file path '%s'",
-                    declaredPck, pckId
+                    pckId, declaredPck
             );
             pckId = declaredPck;
         }

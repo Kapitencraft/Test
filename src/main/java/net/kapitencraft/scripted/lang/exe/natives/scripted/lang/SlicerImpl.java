@@ -2,7 +2,7 @@ package net.kapitencraft.scripted.lang.exe.natives.scripted.lang;
 
 import net.kapitencraft.scripted.lang.exe.natives.NativeClass;
 
-@NativeClass(pck = "scripted.lang")
+@NativeClass(pck = "java.lang")
 public class SlicerImpl {
 
     //region integer

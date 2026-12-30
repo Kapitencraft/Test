@@ -41,5 +41,5 @@ public interface AttributeInfo {
 
     int length();
 
-    void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder);
+    void write(BytecodeBuffer bytecodeBuilder);
 }

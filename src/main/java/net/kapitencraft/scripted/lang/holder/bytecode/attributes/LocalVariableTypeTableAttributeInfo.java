@@ -23,7 +23,7 @@ public class LocalVariableTypeTableAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
-        table.write(buffer, bytecodeBuilder);
+    public void write(BytecodeBuffer bytecodeBuilder) {
+        table.write(bytecodeBuilder);
     }
 }

@@ -250,9 +250,9 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     private void convertToStringIfNecessary(TokenType operator, ClassReference executor, ClassReference objType) {
         if (operator == TokenType.ADD && executor.is(VarTypeManager.STRING) && !objType.is(VarTypeManager.STRING)) {
             if (objType.get().isPrimitive())
-                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "(" + VarTypeManager.getClassName(objType.get()) + ")Lscripted/lang/String;");
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "(" + VarTypeManager.getClassName(objType.get()) + ")Ljava/lang/String;");
             else {
-                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.OBJECT, "toString", "()Lscripted/lang/String;");
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.OBJECT, "toString", "()Ljava/lang/String;");
             }
         }
     }
@@ -673,7 +673,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
         String name = typeName + SliceHelper.getSlicerName(expr.start != null, expr.end != null, expr.interval != null);
         StringBuilder signature = new StringBuilder();
-        String arrayType = typeName.equals("object") ? "[Lscripted/lang/Object;" : VarTypeManager.getClassName(expr.object.retType());
+        String arrayType = typeName.equals("object") ? "[Ljava/lang/Object;" : VarTypeManager.getClassName(expr.object.retType());
         signature.append("(");
         signature.append(arrayType);
         if (expr.start != null) {
@@ -689,7 +689,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         signature.append(arrayType);
         byteCodeBuilder.addInfoInstruction(
                 Opcode.INVOKE_STATIC,
-                VarTypeManager.getClassForName("scripted.lang.SlicerImpl"),
+                VarTypeManager.getClassForName("java.lang.SlicerImpl"),
                 name,
                 signature.toString()
         );
@@ -1253,13 +1253,13 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     private void addValues(ClassReference executor) {
         if (executor.is(VarTypeManager.STRING)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("scripted.lang.System"), "combine", "(Lscripted/lang/String;Lscripted/lang/String;)Lscripted/lang/String;");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("java.lang.System"), "combine", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
         } else
             byteCodeBuilder.addSimple(getAdd(executor));
     }
 
     private void raiseToPower(ClassReference executor) {
-        ClassReference math = VarTypeManager.getClassForName("scripted.lang.Math");
+        ClassReference math = VarTypeManager.getClassForName("java.lang.Math");
         if (executor.is(VarTypeManager.DOUBLE)) {
             byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "(DD)D");
         } else if (executor.is(VarTypeManager.INTEGER)) {

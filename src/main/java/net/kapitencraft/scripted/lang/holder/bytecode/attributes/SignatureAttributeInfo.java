@@ -32,7 +32,7 @@ public class SignatureAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
+    public void write(BytecodeBuffer bytecodeBuilder) {
         bytecodeBuilder.extractCPEntry(ConstantUtf8Info.create(signature));
     }
 }

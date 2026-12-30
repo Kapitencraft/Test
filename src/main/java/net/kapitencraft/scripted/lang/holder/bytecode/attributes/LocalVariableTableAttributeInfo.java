@@ -22,7 +22,7 @@ public record LocalVariableTableAttributeInfo(LocalVariableTable table) implemen
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
-        table.write(buffer, bytecodeBuilder);
+    public void write(BytecodeBuffer bytecodeBuilder) {
+        table.write(bytecodeBuilder);
     }
 }

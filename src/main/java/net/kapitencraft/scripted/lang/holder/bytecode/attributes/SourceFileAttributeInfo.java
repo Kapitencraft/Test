@@ -27,7 +27,7 @@ public class SourceFileAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
+    public void write(BytecodeBuffer bytecodeBuilder) {
         bytecodeBuilder.extractCPEntry(new ConstantUtf8Info(value));
     }
 }

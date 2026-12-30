@@ -20,6 +20,6 @@ public class DeprecatedAttributeInfo implements AttributeInfo {
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
+    public void write(BytecodeBuffer bytecodeBuilder) {
     }
 }

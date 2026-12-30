@@ -4,7 +4,7 @@ import net.kapitencraft.scripted.lang.exe.Interpreter;
 import net.kapitencraft.scripted.lang.exe.natives.NativeClass;
 import net.kapitencraft.scripted.lang.exe.natives.Rename;
 
-@NativeClass(pck = "scripted.lang")
+@NativeClass(pck = "java.lang")
 public class System {
 
     @Rename("print")

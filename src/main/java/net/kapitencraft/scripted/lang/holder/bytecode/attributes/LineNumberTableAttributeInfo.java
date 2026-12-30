@@ -22,7 +22,7 @@ public record LineNumberTableAttributeInfo(LineNumberTable table) implements Att
     }
 
     @Override
-    public void write(CacheBuffer buffer, BytecodeBuffer bytecodeBuilder) {
-        table.write(buffer);
+    public void write(BytecodeBuffer bytecodeBuilder) {
+        table.write(bytecodeBuilder);
     }
 }
