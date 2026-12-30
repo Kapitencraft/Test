@@ -81,7 +81,7 @@ public class SkeletonClass implements ScriptedClass {
             JsonObject fieldData = GsonHelper.getAsJsonObject(data, "fields");
             fieldData.asMap().forEach((s, element) -> {
                 JsonObject object = element.getAsJsonObject();
-                fields.put(s, new SkeletonField(VarTypeManager.directParseType(GsonHelper.getAsString(object, "type")), GsonHelper.getAsShort(object, "modifiers")));
+                fields.put(s, new SkeletonField(VarTypeManager.readCFBinaryClassName(GsonHelper.getAsString(object, "type")), GsonHelper.getAsShort(object, "modifiers")));
             });
         }
 
@@ -137,7 +137,7 @@ public class SkeletonClass implements ScriptedClass {
 
     @Override
     public @Nullable ClassReference superclass() {
-        return VarTypeManager.directParseType(superclass);
+        return VarTypeManager.readCFBinaryClassName(superclass);
     }
 
     @Override
@@ -167,7 +167,7 @@ public class SkeletonClass implements ScriptedClass {
 
     @Override
     public ClassReference[] interfaces() {
-        return Arrays.stream(interfaces).map(VarTypeManager::directParseType).toArray(ClassReference[]::new);
+        return Arrays.stream(interfaces).map(VarTypeManager::readCFBinaryClassName).toArray(ClassReference[]::new);
     }
 
     @Override

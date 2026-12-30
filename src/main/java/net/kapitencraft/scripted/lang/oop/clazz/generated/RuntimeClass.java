@@ -1,10 +1,8 @@
 package net.kapitencraft.scripted.lang.oop.clazz.generated;
 
 import com.google.common.collect.Multimap;
-import net.kapitencraft.scripted.lang.compiler.MethodLookup;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
-import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.holder.bytecode.attributes.AttributeInfo;
 import net.kapitencraft.scripted.lang.holder.bytecode.attributes.AttributeOwner;
@@ -98,7 +96,7 @@ public final class RuntimeClass implements ScriptedClass, AttributeOwner {
 
     @Override
     public @Nullable ClassReference superclass() {
-        return VarTypeManager.directParseType(superclass);
+        return VarTypeManager.readCFBinaryClassName(superclass);
     }
 
     @Override
@@ -131,7 +129,7 @@ public final class RuntimeClass implements ScriptedClass, AttributeOwner {
 
     @Override
     public ClassReference[] interfaces() {
-        return Arrays.stream(implemented).map(VarTypeManager::directParseType).toArray(ClassReference[]::new);
+        return Arrays.stream(implemented).map(VarTypeManager::readCFBinaryClassName).toArray(ClassReference[]::new);
     }
 
     @Override

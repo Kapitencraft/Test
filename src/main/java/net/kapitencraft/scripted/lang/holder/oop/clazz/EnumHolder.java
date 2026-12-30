@@ -290,12 +290,12 @@ public record EnumHolder(ClassReference target, int modifiers,
         return new SkeletonClass(
                 this.generics,
                 this.name().lexeme(),
-                this.pck(), VarTypeManager.getClassName(VarTypeManager.ENUM),
+                this.pck(), VarTypeManager.getClassFileBinaryName(VarTypeManager.ENUM),
                 fields.build(),
                 this.enumConstantHolders(),
                 DataMethodContainer.bakeBuilders(methods),
                 this.modifiers,
-                Arrays.stream(this.interfaces).map(SourceReference::getReference).map(VarTypeManager::getClassName).toArray(String[]::new)
+                Arrays.stream(this.interfaces).map(SourceReference::getReference).map(VarTypeManager::getClassFileBinaryName).toArray(String[]::new)
         );
     }
 

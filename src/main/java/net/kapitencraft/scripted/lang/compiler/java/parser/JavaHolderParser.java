@@ -799,7 +799,7 @@ public class JavaHolderParser extends AbstractJavaParser implements HolderParser
         int index = current;
         while (match(DOT) && reference != null) {
             String enclosingName = consumeIdentifier().lexeme(); //needs to stay here for the mean-time to ensure the compiler doesn't break
-            ClassReference name = VarTypeManager.getClassForName(reference.absoluteName() + "." + enclosingName);
+            ClassReference name = VarTypeManager.getClassFromLanguageBinaryName(reference.absoluteName() + "." + enclosingName);
             if (name == null) {
                 current = index;
                 break;

@@ -89,7 +89,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         JsonArray array = new JsonArray();
         for (Annotation instance : annotations) {
             Annotation retention;
-            if ((retention = VarTypeManager.directParseType(instance.getType()).get().getAnnotation(VarTypeManager.RETENTION)) != null) {
+            if ((retention = VarTypeManager.readCFBinaryClassName(instance.getType()).get().getAnnotation(VarTypeManager.RETENTION)) != null) {
                 if (((NativeClassInstance) retention.getProperty("value")).getObject() == RetentionPolicy.SOURCE) {
                     continue;
                 }
@@ -250,7 +250,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     private void convertToStringIfNecessary(TokenType operator, ClassReference executor, ClassReference objType) {
         if (operator == TokenType.ADD && executor.is(VarTypeManager.STRING) && !objType.is(VarTypeManager.STRING)) {
             if (objType.get().isPrimitive())
-                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "(" + VarTypeManager.getClassName(objType.get()) + ")Ljava/lang/String;");
+                byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.STRING, "valueOf", "(" + VarTypeManager.getClassFileBinaryName(objType.get()) + ")Ljava/lang/String;");
             else {
                 byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_VIRTUAL, VarTypeManager.OBJECT, "toString", "()Ljava/lang/String;");
             }
@@ -614,7 +614,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitStaticSpecialExpr(Expr.StaticSpecial expr) {
-        String id = VarTypeManager.getClassName(expr.target.get());
+        String id = VarTypeManager.getClassFileBinaryName(expr.target.get());
 
         specialAssign(expr.executor, expr.assignType, Opcode.GET_STATIC, Opcode.PUT_STATIC,
                 o -> byteCodeBuilder.addStringInstruction(o, id)
@@ -673,7 +673,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
         String name = typeName + SliceHelper.getSlicerName(expr.start != null, expr.end != null, expr.interval != null);
         StringBuilder signature = new StringBuilder();
-        String arrayType = typeName.equals("object") ? "[Ljava/lang/Object;" : VarTypeManager.getClassName(expr.object.retType());
+        String arrayType = typeName.equals("object") ? "[Ljava/lang/Object;" : VarTypeManager.getObjectDescriptorName(expr.object.retType());
         signature.append("(");
         signature.append(arrayType);
         if (expr.start != null) {
@@ -689,7 +689,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         signature.append(arrayType);
         byteCodeBuilder.addInfoInstruction(
                 Opcode.INVOKE_STATIC,
-                VarTypeManager.getClassForName("java.lang.SlicerImpl"),
+                VarTypeManager.getClassFromLanguageBinaryName("java.lang.SlicerImpl"),
                 name,
                 signature.toString()
         );
@@ -1165,7 +1165,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         jumps.add(byteCodeBuilder.addJump());
         for (Pair<Pair<ClassReference[], Token>, Stmt> aCatch : stmt.catches) {
             for (ClassReference reference : aCatch.first().first()) {
-                byteCodeBuilder.addExceptionHandler(handlerStart, handlerEnd, VarTypeManager.getClassName(reference.get()));
+                byteCodeBuilder.addExceptionHandler(handlerStart, handlerEnd, VarTypeManager.getClassFileBinaryName(reference.get()));
             }
             retainExprResult = false;
             cache(aCatch.second());
@@ -1203,7 +1203,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         if (reference.is(VarTypeManager.DOUBLE)) return Opcode.DA_LOAD;
         if (reference.is(VarTypeManager.CHAR)) return Opcode.CA_LOAD;
         if (reference.is(VarTypeManager.FLOAT)) return Opcode.FA_LOAD;
-        return Opcode.RA_LOAD;
+        return Opcode.AA_LOAD;
     }
 
     private Opcode getArrayStore(ClassReference reference) {
@@ -1253,13 +1253,13 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     private void addValues(ClassReference executor) {
         if (executor.is(VarTypeManager.STRING)) {
-            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassForName("java.lang.System"), "combine", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+            byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, VarTypeManager.getClassFromLanguageBinaryName("java.lang.System"), "combine", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
         } else
             byteCodeBuilder.addSimple(getAdd(executor));
     }
 
     private void raiseToPower(ClassReference executor) {
-        ClassReference math = VarTypeManager.getClassForName("java.lang.Math");
+        ClassReference math = VarTypeManager.getClassFromLanguageBinaryName("java.lang.Math");
         if (executor.is(VarTypeManager.DOUBLE)) {
             byteCodeBuilder.addInfoInstruction(Opcode.INVOKE_STATIC, math, "pow", "(DD)D");
         } else if (executor.is(VarTypeManager.INTEGER)) {

@@ -1,7 +1,7 @@
 package net.kapitencraft.scripted.lang.exe;
 
-import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.attributes.BootstrapMethodsAttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.CodeAttributeInfo;
 import net.kapitencraft.scripted.lang.holder.bytecode.attributes.LocalVariableTableAttributeInfo;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.*;
 import net.kapitencraft.scripted.lang.oop.clazz.generated.RuntimeClass;
@@ -18,23 +18,23 @@ public class Disassembler {
     @SuppressWarnings("StatementWithEmptyBody")
     public static void disassemble(RuntimeCallable methodOwner, RuntimeClass classOwner, String name) {
         System.out.printf("== %s ==\n", name);
-        Chunk chunk = methodOwner.getChunk();
+        CodeAttributeInfo chunk = methodOwner.getBody();
         if (chunk == null) {
             System.out.println("<abstract>");
             return;
         }
 
-        byte[] code = chunk.code();
-        for (int offset = 0; offset < code.length; offset = disassembleInstruction(code, offset, methodOwner, classOwner)) {
+        byte[] code = chunk.chunk.code();
+        for (int offset = 0; offset < code.length; offset = disassembleInstruction(code, offset, classOwner, chunk)) {
         }
     }
 
-    private static int disassembleInstruction(byte[] code, int offset, RuntimeCallable methodOwner, RuntimeClass classOwner) {
+    private static int disassembleInstruction(byte[] code, int offset, RuntimeClass classOwner, CodeAttributeInfo chunk) {
         System.out.printf("%04d ", offset);
 
         Opcode opcode = Opcode.byId(code[offset] & 255);
         return switch (opcode) {
-            case TRACE -> debugTrace(code, offset, classOwner, methodOwner);
+            case TRACE -> debugTrace(code, offset, classOwner, chunk);
             case NOP, POP, POP_2, DUP, DUP_X1, DUP_X2, DUP2, DUP2_X1, DUP2_X2, SWAP,
                  RETURN, I_RETURN, L_RETURN, F_RETURN, D_RETURN, A_RETURN, A_THROW,
                  I_NEGATION, I_ADD, I_SUB, I_MUL, I_DIV, I_REM,
@@ -61,7 +61,7 @@ public class Disassembler {
                  MONITOR_ENTER, MONITOR_EXIT,
                  L_CMP, F_CMP_L, F_CMP_G, D_CMP_L, D_CMP_G,
                  IA_STORE, LA_STORE, DA_STORE, CA_STORE, FA_STORE, AA_STORE, BA_STORE, SA_STORE,
-                 IA_LOAD, DA_LOAD, CA_LOAD, FA_LOAD, RA_LOAD -> simpleInstruction(opcode, offset);
+                 IA_LOAD, LA_LOAD, FA_LOAD, DA_LOAD, BA_LOAD, CA_LOAD, SA_LOAD, AA_LOAD -> simpleInstruction(opcode, offset);
             case RET -> returnFromSubroutine(opcode, code, offset);
             case JSR -> jumpSubroutine(opcode, code, offset);
             case JSR_W -> jumpSubroutineWide(opcode, code, offset);
@@ -74,15 +74,15 @@ public class Disassembler {
                  IF_NON_NULL, IF_NULL, IF_A_COMP_EQ, IF_A_COMP_NE -> branch(opcode, code, offset);
             case GOTO_W -> branchWide(opcode, code, offset);
             case I_LOAD, L_LOAD, F_LOAD, D_LOAD, A_LOAD, I_STORE, L_STORE, F_STORE, D_STORE, A_STORE ->
-                    var(opcode, code, offset, methodOwner);
+                    var(opcode, code, offset, chunk);
             case I_LOAD0, L_LOAD0, F_LOAD0, D_LOAD0, A_LOAD0, I_STORE0, L_STORE0, F_STORE0, D_STORE0, A_STORE0 ->
-                    defVar(opcode, offset, 0, methodOwner);
+                    defVar(opcode, offset, 0, chunk);
             case I_LOAD1, L_LOAD1, F_LOAD1, D_LOAD1, A_LOAD1, I_STORE1, L_STORE1, F_STORE1, D_STORE1, A_STORE1 ->
-                    defVar(opcode, offset, 1, methodOwner);
+                    defVar(opcode, offset, 1, chunk);
             case I_LOAD2, L_LOAD2, F_LOAD2, D_LOAD2, A_LOAD2, I_STORE2, L_STORE2, F_STORE2, D_STORE2, A_STORE2 ->
-                    defVar(opcode, offset, 2, methodOwner);
+                    defVar(opcode, offset, 2, chunk);
             case I_LOAD3, L_LOAD3, F_LOAD3, D_LOAD3, A_LOAD3, I_STORE3, L_STORE3, F_STORE3, D_STORE3, A_STORE3 ->
-                    defVar(opcode, offset, 3, methodOwner);
+                    defVar(opcode, offset, 3, chunk);
             case NEW_ARRAY -> newPrimitiveArray(opcode, code, offset);
             case MULTI_A_NEW_ARRAY -> multiNewArray(opcode, code, offset, classOwner);
             case INVOKE_STATIC, INVOKE_VIRTUAL, INVOKE_INTERFACE, INVOKE_SPECIAL ->
@@ -244,12 +244,12 @@ public class Disassembler {
         return offset + 5 + size * 6;
     }
 
-    private static int debugTrace(byte[] code, int offset, RuntimeClass classOwner, RuntimeCallable methodOwner) {
+    private static int debugTrace(byte[] code, int offset, RuntimeClass classOwner, CodeAttributeInfo owner) {
         int pos = read2b(code, offset + 1);
         byte[] data = classOwner.<ConstantTraceLocalsInfo>getConstant(pos).data();
         List<String> values = new ArrayList<>();
         for (byte b : data) {
-            Pair<String, String> local = local(methodOwner, offset, b);
+            Pair<String, String> local = local(owner, offset, b);
             values.add(local.first() + ": " + local.second());
         }
         String log = values.stream().collect(Collectors.joining(", ", "[", "]"));
@@ -257,7 +257,7 @@ public class Disassembler {
         return offset + 3;
     }
 
-    private static Pair<String, String> local(RuntimeCallable owner, int pc, int i) {
+    private static Pair<String, String> local(CodeAttributeInfo owner, int pc, int i) {
         return owner.<LocalVariableTableAttributeInfo>getSingleAttribute("LocalVariableTable").table().get(pc, i);
     }
 
@@ -268,13 +268,13 @@ public class Disassembler {
         return offset + 3;
     }
 
-    private static int var(Opcode opcode, byte[] code, int offset, RuntimeCallable owner) {
+    private static int var(Opcode opcode, byte[] code, int offset, CodeAttributeInfo owner) {
         int ordinal = code[offset + 1];
         defVar(opcode, offset, ordinal, owner);
         return offset + 2;
     }
 
-    private static int defVar(Opcode opcode, int offset, int ordinal, RuntimeCallable owner) {
+    private static int defVar(Opcode opcode, int offset, int ordinal, CodeAttributeInfo owner) {
         Pair<String, String> pair = local(owner, offset, ordinal);
         System.out.printf("%-16s %4d: \"%s\" -> %s\n", opcode, ordinal, pair.first(), pair.second());
         return offset + 1;
@@ -284,7 +284,7 @@ public class Disassembler {
         int id = read2b(code, offset + 1);
         ConstantObjRefInfo constant = owner.getConstant(id);
         String signature = constant.nameAndType.toSignature();
-        System.out.printf("%-16s %4d:  %s%s\n", opcode, id, constant.clazz.getValue(), signature);
+        System.out.printf("%-16s %4d:  %s#%s\n", opcode, id, constant.clazz.getValue(), signature);
         return offset + 3;
     }
 

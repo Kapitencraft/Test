@@ -653,7 +653,7 @@ public class GsonHelper {
 
         return paramData.asList().stream()
                 .map(JsonElement::getAsString)
-                .map(VarTypeManager::directParseType)
+                .map(VarTypeManager::readCFBinaryClassName)
                 .toList();
     }
 }

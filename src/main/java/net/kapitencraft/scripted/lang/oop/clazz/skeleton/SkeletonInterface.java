@@ -114,7 +114,7 @@ public class SkeletonInterface implements ScriptedClass {
 
     @Override
     public ClassReference[] interfaces() {
-        return Arrays.stream(interfaces).map(VarTypeManager::directParseType).toArray(ClassReference[]::new);
+        return Arrays.stream(interfaces).map(VarTypeManager::readCFBinaryClassName).toArray(ClassReference[]::new);
     }
 
     @Override

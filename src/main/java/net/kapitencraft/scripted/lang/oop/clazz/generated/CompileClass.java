@@ -7,8 +7,10 @@ import net.kapitencraft.scripted.lang.func.ScriptedCallable;
 import net.kapitencraft.scripted.lang.holder.ast.Expr;
 import net.kapitencraft.scripted.lang.holder.bytecode.FieldInfo;
 import net.kapitencraft.scripted.lang.holder.bytecode.MethodInfo;
-import net.kapitencraft.scripted.lang.holder.bytecode.attributes.*;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.AttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.ConstantValueAttributeInfo;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.SignatureAttributeInfo;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.oop.clazz.CacheableClass;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
@@ -161,7 +163,7 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
                 attributes.add(new ConstantValueAttributeInfo(literal.literal.literal().toBytecode()));
             }
 
-            attributes.add(new SignatureAttributeInfo(VarTypeManager.getClassName(this)));
+            attributes.add(new SignatureAttributeInfo(VarTypeManager.getClassFileBinaryName(this)));
 
             //ConstantValue, Synthetic, Signature, Deprecated, RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations
             AttributeInfo[] attributeInfos = new AttributeInfo[0];
@@ -169,7 +171,7 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
             infos[i[0]++] = new FieldInfo(
                     compileField.modifiers(),
                     s,
-                    VarTypeManager.getClassName(compileField.getType()),
+                    VarTypeManager.getClassFileBinaryName(compileField.getType()),
                     attributeInfos
             );
         });
@@ -192,9 +194,7 @@ public final class CompileClass implements CacheableClass, ScriptedClass {
                 //RuntimeVisibleParameterAnnotations, RuntimeInvisibleParameterAnnotations, AnnotationDefault
                 List<AttributeInfo> attributes = new ArrayList<>();
                 if (!method.isAbstract()) {
-                    attributes.add(CodeAttributeInfo.create(method.getChunk()));
-                    attributes.add(new LocalVariableTableAttributeInfo(callable.getLVT()));
-                    attributes.add(new LineNumberTableAttributeInfo(callable.getLNT()));
+                    attributes.add(method.getBody());
                 }
                 //TODO generic?
                 //attributes.add(SignatureAttributeInfo.create(method.getMethodTypeSignature(this)));

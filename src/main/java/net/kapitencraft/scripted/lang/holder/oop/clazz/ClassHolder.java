@@ -132,12 +132,12 @@ public record ClassHolder(ClassReference target, int modifiers,
         return new SkeletonClass(
                 this.generics,
                 this.name().lexeme(),
-                this.pck(), VarTypeManager.getClassName(this.parent.getReference()),
+                this.pck(), VarTypeManager.getClassFileBinaryName(this.parent.getReference()),
                 fields.build(),
                 new EnumConstantHolder[0],
                 DataMethodContainer.bakeBuilders(methods),
                 this.modifiers,
-                Arrays.stream(this.interfaces).map(SourceReference::getReference).map(VarTypeManager::getClassName).toArray(String[]::new)
+                Arrays.stream(this.interfaces).map(SourceReference::getReference).map(VarTypeManager::getClassFileBinaryName).toArray(String[]::new)
         );
     }
 

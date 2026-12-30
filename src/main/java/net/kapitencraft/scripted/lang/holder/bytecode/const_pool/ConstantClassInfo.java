@@ -18,8 +18,12 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
         return new ConstantClassInfo(ConstantUtf8Info.create(classLoc));
     }
 
+    public static ConstantClassInfo create(ScriptedClass reference) {
+        return create(VarTypeManager.getClassFileBinaryName(reference));
+    }
+
     public static ConstantClassInfo create(ClassReference reference) {
-        return create(VarTypeManager.getClassName(reference));
+        return create(VarTypeManager.getClassFileBinaryName(reference));
     }
 
     @Override
@@ -55,7 +59,7 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
     }
 
     public ClassReference toReference() {
-        return VarTypeManager.directParseType(this.target.value());
+        return VarTypeManager.readCFBinaryClassName(this.target.value());
     }
 
     public ScriptedClass parse() {

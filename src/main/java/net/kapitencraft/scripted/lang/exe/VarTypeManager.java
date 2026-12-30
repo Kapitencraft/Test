@@ -86,7 +86,7 @@ public class VarTypeManager {
         return null; //class not interface: can not infer functional method
     }
 
-    public static ClassReference getClassForName(String type) {
+    public static ClassReference getClassFromLanguageBinaryName(String type) {
         int arrayCount = 0;
         while (type.charAt(type.length() - 1 - arrayCount * 2) == '[') arrayCount++;
         type = type.substring(0, type.length() - arrayCount * 2);
@@ -121,7 +121,7 @@ public class VarTypeManager {
             }
             return new GenericClassReference("?", lowerBound, upperBound);
         }
-        return Objects.requireNonNull(getClassForName(type), "unknown class: " + type);
+        return Objects.requireNonNull(getClassFromLanguageBinaryName(type), "unknown class: " + type);
     }
 
     public static Package rootPackage() {
@@ -221,7 +221,7 @@ public class VarTypeManager {
     }
 
     //region conversion
-    public static String getClassName(ScriptedClass reference) {
+    public static String getClassFileBinaryName(ScriptedClass reference) {
         if (reference == NUMBER)
             return "N";
         else if (reference == INTEGER)
@@ -237,28 +237,57 @@ public class VarTypeManager {
         else if (reference == VOID)
             return "V";
         else if (reference.isArray())
-            return "[" + getClassName(reference.getComponentType());
+            return "[" + getClassFileBinaryName(reference.getComponentType());
+        else
+            return reference.absoluteName().replaceAll("\\.", "/");
+    }
+
+    public static String getClassFileBinaryName(ClassReference reference) {
+        if (reference.exists()) return getClassFileBinaryName(reference.get());
+        if (reference instanceof ArrayClassReference wrapper) {
+            return "[" + getClassFileBinaryName(wrapper.getCompoundType());
+        }
+        return reference.absoluteName().replaceAll("\\.", "/");
+    }
+
+    public static String getObjectDescriptorName(ScriptedClass reference) {
+        if (reference == NUMBER)
+            return "N";
+        else if (reference == INTEGER)
+            return "I";
+        else if (reference == FLOAT)
+            return "F";
+        else if (reference == DOUBLE)
+            return "D";
+        else if (reference == BOOLEAN)
+            return "Z";
+        else if (reference == CHAR)
+            return "C";
+        else if (reference == VOID)
+            return "V";
+        else if (reference.isArray())
+            return "[" + getObjectDescriptorName(reference.getComponentType());
         else
             return "L" + reference.absoluteName().replaceAll("\\.", "/") + ";";
     }
 
-    public static String getClassName(ClassReference reference) {
-        if (reference.exists()) return getClassName(reference.get());
+    public static String getObjectDescriptorName(ClassReference reference) {
+        if (reference.exists()) return getObjectDescriptorName(reference.get());
         if (reference instanceof ArrayClassReference wrapper) {
-            return "[" + getClassName(wrapper.getCompoundType());
+            return "[" + getObjectDescriptorName(wrapper.getCompoundType());
         }
         return "L" + reference.absoluteName().replaceAll("\\.", "/") + ";";
     }
 
     public static String getMethodDescriptor(ClassReference[] argTypes, ClassReference retType) {
-        return "(" + getArgsSignature(argTypes) + ")" + getClassName(retType);
+        return "(" + getArgsSignature(argTypes) + ")" + getObjectDescriptorName(retType);
     }
 
     public static String getArgsSignature(ClassReference[] argTypes) {
-        return Arrays.stream(argTypes).map(VarTypeManager::getClassName).collect(Collectors.joining());
+        return Arrays.stream(argTypes).map(VarTypeManager::getObjectDescriptorName).collect(Collectors.joining());
     }
 
-    public static ClassReference parseType(StringReader reader) {
+    public static ClassReference readDescriptorClassEntry(StringReader reader) {
         return switch (reader.read()) {
             case 'N' -> VarTypeManager.NUMBER.reference();
             case 'I' -> VarTypeManager.INTEGER.reference();
@@ -267,17 +296,17 @@ public class VarTypeManager {
             case 'Z' -> VarTypeManager.BOOLEAN.reference();
             case 'C' -> VarTypeManager.CHAR.reference();
             case 'V' -> VarTypeManager.VOID.reference();
-            case '[' -> parseType(reader).array();
+            case '[' -> readDescriptorClassEntry(reader).array();
             case 'L' -> {
                 String type = reader.readUntil(';');
                 reader.skip();
-                yield getClassForName(replaceSourceChars(type));
+                yield getClassFromLanguageBinaryName(replaceSourceChars(type));
             }
             default -> throw new IllegalArgumentException("unknown type start: '" + reader.peek(-1) + "'");
         };
     }
 
-    public static ClassReference directParseType(String name) {
+    public static ClassReference readCFBinaryClassName(String name) {
         return switch (name) {
             case "N" -> VarTypeManager.NUMBER.reference();
             case "I" -> VarTypeManager.INTEGER.reference();
@@ -288,11 +317,9 @@ public class VarTypeManager {
             case "V" -> VarTypeManager.VOID.reference();
             default -> {
                 if (name.startsWith("[")) {
-                    yield directParseType(name.substring(1)).array();
-                } else if (name.startsWith("L")) {
-                    yield getClassForName(name.substring(1, name.length() - 1).replace("/", "."));
+                    yield readCFBinaryClassName(name.substring(1)).array();
                 }
-                throw new IllegalArgumentException("unknown type pattern: '" + name + "'");
+                yield getClassFromLanguageBinaryName(name.replace("/", "."));
             }
         };
     }

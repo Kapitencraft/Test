@@ -16,7 +16,7 @@ public enum Opcode {
     F_LOAD0(1), F_LOAD1(1), F_LOAD2(1), F_LOAD3(1),
     D_LOAD0(1), D_LOAD1(1), D_LOAD2(1), D_LOAD3(1),
     A_LOAD0(1), A_LOAD1(1), A_LOAD2(1), A_LOAD3(1),
-    IA_LOAD(-1), DA_LOAD(-1), CA_LOAD(-1), FA_LOAD(-1), RA_LOAD(-1),
+    IA_LOAD(-1), LA_LOAD(-1), FA_LOAD(-1), DA_LOAD(-1), AA_LOAD(-1), BA_LOAD(-1), CA_LOAD(-1), SA_LOAD(-1),
     //stores
     I_STORE(false, -1), L_STORE(false, -1), F_STORE(false, -1), D_STORE(false, -1), A_STORE(false, -1),
     I_STORE0(false, -1), I_STORE1(false, -1), I_STORE2(false, -1), I_STORE3(false, -1),

@@ -317,7 +317,7 @@ public class AbstractPythonParser {
         int index = current;
         while (match(DOT) && reference != null) {
             String enclosingName = consumeIdentifier().lexeme();
-            ClassReference name = VarTypeManager.getClassForName(reference.absoluteName() + "." + enclosingName);
+            ClassReference name = VarTypeManager.getClassFromLanguageBinaryName(reference.absoluteName() + "." + enclosingName);
             if (name == null) {
                 current = index;
                 break;

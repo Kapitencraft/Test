@@ -20,7 +20,7 @@ public class VMTestLoader {
 
     private record TestInstance(String target, String args, String[] output) {
         public boolean run() {
-            ClassReference reference = VarTypeManager.getClassForName(target);
+            ClassReference reference = VarTypeManager.getClassFromLanguageBinaryName(target);
             if (reference == null || !reference.exists()) {
                 System.out.println("\u001B[31munknown class: " + target + "\u001B[0m");
                 return true;

@@ -1,7 +1,6 @@
 package net.kapitencraft.scripted.lang.holder.bytecode;
 
 import net.kapitencraft.scripted.lang.compiler.bytecode.BytecodeBuffer;
-import net.kapitencraft.scripted.lang.compiler.bytecode.CacheBuffer;
 import net.kapitencraft.scripted.lang.compiler.bytecode.ConstantPoolBuilder;
 import net.kapitencraft.scripted.lang.exe.Opcode;
 import net.kapitencraft.scripted.lang.exe.load.BytecodeReader;
@@ -34,7 +33,7 @@ public record Chunk(byte[] code, ExceptionHandler[] handlers) {
         }
 
         public void addLocal(int index, ClassReference type, String name) {
-            this.locals.addLocal(currentCodeIndex(), index, VarTypeManager.getClassName(type), name);
+            this.locals.addLocal(currentCodeIndex(), index, VarTypeManager.getClassFileBinaryName(type), name);
         }
 
         public void addIntConstant(int constant) {

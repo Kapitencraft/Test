@@ -135,7 +135,7 @@ public record InterfaceHolder(ClassReference target, int modifiers,
     }
 
     private String[] extractInterfacesToString() {
-        return Arrays.stream(interfaces).map(SourceReference::get).map(VarTypeManager::getClassName).toArray(String[]::new);
+        return Arrays.stream(interfaces).map(SourceReference::get).map(VarTypeManager::getClassFileBinaryName).toArray(String[]::new);
     }
 
     public void validate(ErrorStorage logger) {

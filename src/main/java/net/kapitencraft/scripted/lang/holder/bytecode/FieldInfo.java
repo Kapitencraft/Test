@@ -43,7 +43,7 @@ public class FieldInfo {
 
     public RuntimeField toField() {
         return new RuntimeField(
-                VarTypeManager.directParseType(this.descriptor),
+                VarTypeManager.readCFBinaryClassName(this.descriptor),
                 this.accessFlags
         );
     }

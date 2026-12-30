@@ -41,7 +41,7 @@ public class ClassLoader {
                     String classRef;
                     if (data.contains(" ")) classRef = data.substring(0, data.indexOf(' '));
                     else classRef = data;
-                    ClassReference target = VarTypeManager.getClassForName(classRef);
+                    ClassReference target = VarTypeManager.getClassFromLanguageBinaryName(classRef);
                     if (target == null) System.err.println("unable to find class for id '" + classRef + "'");
                     else {
                         if (data.contains(" ")) data = data.substring(data.indexOf(' ') + 1);
@@ -82,7 +82,7 @@ public class ClassLoader {
                     String classRef;
                     if (data.contains(" ")) classRef = data.substring(0, data.indexOf(' '));
                     else classRef = data;
-                    ClassReference target = VarTypeManager.getClassForName(classRef);
+                    ClassReference target = VarTypeManager.getClassFromLanguageBinaryName(classRef);
                     if (target == null) System.err.println("unable to find class for id '" + classRef + "'");
                     else {
                         if (data.contains(" ")) data = data.substring(data.indexOf(' ') + 1);
@@ -139,7 +139,7 @@ public class ClassLoader {
         if ("$all".equals(classRef)) {
             VarTypeManager.listFlat();
         } else {
-            ClassReference target = VarTypeManager.getClassForName(classRef);
+            ClassReference target = VarTypeManager.getClassFromLanguageBinaryName(classRef);
             if (target == null) System.err.println("unable to find class for id '" + classRef + "'");
             else {
                 ScriptedClass scriptedClass = target.get();
@@ -161,7 +161,7 @@ public class ClassLoader {
                 Map<String, DataMethodContainer> methods = scriptedClass.methods().asMap();
                 methods.forEach((string, dataMethodContainer) -> {
                     for (ScriptedCallable method : dataMethodContainer.methods()) {
-                        String name = string + "(" + VarTypeManager.getArgsSignature(method.argTypes()) + ")" + VarTypeManager.getClassName(method.retType().get());
+                        String name = string + method.getMethodDescriptor();
                         if (method.isNative()) {
                             System.out.println("== " + name + " ==");
                             System.out.println("<Native>");
@@ -191,7 +191,7 @@ public class ClassLoader {
     }
 
     public static ClassReference loadClassReference(JsonObject object, String elementName) {
-        return VarTypeManager.directParseType(GsonHelper.getAsString(object, elementName));
+        return VarTypeManager.readCFBinaryClassName(GsonHelper.getAsString(object, elementName));
     }
 
     public static String[] loadInterfaces(JsonObject data) {

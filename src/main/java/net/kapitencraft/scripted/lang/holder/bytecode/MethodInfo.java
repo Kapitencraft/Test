@@ -54,22 +54,21 @@ public class MethodInfo {
         reader.skip(); //skip open bracket
         List<ClassReference> args = new ArrayList<>();
         while (reader.canRead() && reader.peek() != ')') {
-            args.add(VarTypeManager.parseType(reader));
+            args.add(VarTypeManager.readDescriptorClassEntry(reader));
         }
-        Chunk c = null;
+        CodeAttributeInfo code = null;
         if (!Modifiers.isAbstract(this.accessFlags)) {
             for (AttributeInfo attribute : this.attributes) {
                 if (attribute.name().equals("Code")) {
-                    CodeAttributeInfo codeAttributeInfo = (CodeAttributeInfo) attribute;
-                    c = codeAttributeInfo.chunk;
+                    code = (CodeAttributeInfo) attribute;
                 }
             }
         }
         reader.skip(); //skip closing bracket
-        ClassReference retType = VarTypeManager.parseType(reader);
+        ClassReference retType = VarTypeManager.readDescriptorClassEntry(reader);
         return new RuntimeCallable(
                 retType, args, List.of(),
-                c,
+                code,
                 accessFlags,
                 new Annotation[0],
                 reference,

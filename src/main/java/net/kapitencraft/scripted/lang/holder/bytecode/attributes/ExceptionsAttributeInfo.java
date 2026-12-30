@@ -17,7 +17,7 @@ public class ExceptionsAttributeInfo implements AttributeInfo {
     public static ExceptionsAttributeInfo create(ClassReference[] thrown) {
         ConstantClassInfo[] infos = new ConstantClassInfo[thrown.length];
         for (int i = 0; i < thrown.length; i++) {
-            infos[i] = ConstantClassInfo.create(VarTypeManager.getClassName(thrown[i]));
+            infos[i] = ConstantClassInfo.create(thrown[i]);
         }
         return new ExceptionsAttributeInfo(infos);
     }

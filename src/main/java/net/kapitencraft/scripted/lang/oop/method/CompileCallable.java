@@ -12,6 +12,7 @@ import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.LineNumberTable;
 import net.kapitencraft.scripted.lang.holder.bytecode.LocalVariableTable;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.CodeAttributeInfo;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.tool.Pair;
@@ -25,7 +26,7 @@ public class CompileCallable implements ScriptedCallable {
     private final List<Stmt> body;
     private final int modifiers;
     private final Annotation[] annotations;
-    private Chunk code;
+    private CodeAttributeInfo code;
     private LineNumberTable lineNumberTable;
     private LocalVariableTable localVariableTable;
     private final ClassReference declaring;
@@ -56,9 +57,7 @@ public class CompileCallable implements ScriptedCallable {
                 builder.cache(compileStmt);
             }
             builder.build(chunkBuilder);
-            this.code = chunkBuilder.build();
-            this.lineNumberTable = chunkBuilder.getLineNumbers();
-            this.localVariableTable = chunkBuilder.getLocals();
+            this.code = CodeAttributeInfo.create(chunkBuilder.build(), chunkBuilder.getLineNumbers(), chunkBuilder.getLocals());
         }
     }
 
@@ -115,7 +114,7 @@ public class CompileCallable implements ScriptedCallable {
     }
 
     @Override
-    public Chunk getChunk() {
+    public CodeAttributeInfo getBody() {
         return code;
     }
 

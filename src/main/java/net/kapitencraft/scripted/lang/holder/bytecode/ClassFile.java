@@ -42,7 +42,7 @@ public class ClassFile {
         BytecodeBuffer attributeBuilder = new BytecodeBuffer(secondPart, constantPoolBuilder);
 
         secondPart.writeShort(0x0001); //access flags
-        secondPart.writeShort(constantPoolBuilder.addEntry(ConstantClassInfo.create(VarTypeManager.getClassName(target)))); //this class
+        secondPart.writeShort(constantPoolBuilder.addEntry(ConstantClassInfo.create(target))); //this class
         if (target.superclass() != null) {
             secondPart.writeShort(constantPoolBuilder.addEntry(ConstantClassInfo.create(target.superclass()))); //super class
         } else
@@ -51,7 +51,7 @@ public class ClassFile {
         ClassReference[] interfaces = target.interfaces();
         secondPart.writeShort(interfaces.length); //interface count
         for (ClassReference anInterface : interfaces) {
-            secondPart.writeShort(constantPoolBuilder.addEntry(ConstantClassInfo.create(anInterface.absoluteName())));
+            secondPart.writeShort(constantPoolBuilder.addEntry(ConstantClassInfo.create(anInterface)));
         }
 
         FieldInfo[] fieldInfos = target.extractFields();

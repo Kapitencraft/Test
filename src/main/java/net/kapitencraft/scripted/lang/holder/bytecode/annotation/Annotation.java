@@ -22,17 +22,17 @@ public class Annotation {
     }
 
     public static Annotation empty(ScriptedClass type) {
-        return new Annotation(VarTypeManager.getClassName(type), Map.of());
+        return new Annotation(VarTypeManager.getClassFileBinaryName(type), Map.of());
     }
 
     public static Annotation fromSingleProperty(ScriptedClass type, Expr singleProperty) {
-        return new Annotation(VarTypeManager.getClassName(type), Map.of("value", fromExpr(singleProperty)));
+        return new Annotation(VarTypeManager.getClassFileBinaryName(type), Map.of("value", fromExpr(singleProperty)));
     }
 
     public static Annotation fromPropertyMap(ScriptedClass type, Map<String, Expr> properties) {
         Map<String, EntryValue> entries = new HashMap<>();
         properties.forEach((string, expr) -> entries.put(string, fromExpr(expr)));
-        return new Annotation(VarTypeManager.getClassName(type), entries);
+        return new Annotation(VarTypeManager.getClassFileBinaryName(type), entries);
     }
 
     public String getType() {
@@ -214,7 +214,7 @@ public class Annotation {
             if (object instanceof String s) return new StringValue(s);
             else return new NumberValue((Number) object);
         } else if (expr instanceof Expr.StaticGet get) {
-            return new EnumValue(VarTypeManager.getClassName(get.target), get.name.lexeme());
+            return new EnumValue(VarTypeManager.getClassFileBinaryName(get.target), get.name.lexeme());
         } else if (expr instanceof Expr.ArrayConstructor constructor) {
             if (constructor.size != null) return new ArrayValue(new EntryValue[0]);
             return new ArrayValue(Arrays.stream(constructor.obj).map(Annotation::fromExpr).toArray(EntryValue[]::new));

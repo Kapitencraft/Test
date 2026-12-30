@@ -58,9 +58,9 @@ public class VirtualMachine {
             this.owner = owner;
             this.callable = callable;
             this.stackBottom = stackBottom;
-            CodeAttributeInfo code = callable.getSingleAttribute("Code");
-            this.code = code.chunk.code();
-            this.handlers = code.chunk.handlers();
+            CodeAttributeInfo body = callable.getBody();
+            this.code = body.chunk.code();
+            this.handlers = body.chunk.handlers();
         }
 
         @Override
@@ -711,7 +711,7 @@ public class VirtualMachine {
                     case DA_LOAD -> push(((double[]) pop())[(int) pop()]);
                     case CA_LOAD -> push(((char[]) pop())[(int) pop()]);
                     case FA_LOAD -> push(((float[]) pop())[(int) pop()]);
-                    case RA_LOAD -> push(((Object[]) pop())[(int) pop()]);
+                    case AA_LOAD -> push(((Object[]) pop())[(int) pop()]);
                     case IA_STORE -> {
                         int val = (int) pop();
                         int idx = (int) pop();

@@ -7,6 +7,7 @@ import net.kapitencraft.scripted.lang.holder.bytecode.attributes.AttributeOwner;
 import net.kapitencraft.scripted.lang.compiler.Modifiers;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
+import net.kapitencraft.scripted.lang.holder.bytecode.attributes.CodeAttributeInfo;
 import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 
 import java.util.Collection;
@@ -16,13 +17,13 @@ public class RuntimeCallable implements ScriptedCallable, AttributeOwner {
     private final ClassReference retType;
     private final ClassReference[] params;
     private final ClassReference[] thrown;
-    private final Chunk body;
+    private final CodeAttributeInfo body;
     private final int modifiers;
     private final Annotation[] annotations;
     private final ClassReference declaring;
     private final Multimap<String, AttributeInfo> attributes;
 
-    public RuntimeCallable(ClassReference retType, List<ClassReference> params, List<ClassReference> thrown, Chunk body, int modifiers, Annotation[] annotations, ClassReference declaring, AttributeInfo[] attributes) {
+    public RuntimeCallable(ClassReference retType, List<ClassReference> params, List<ClassReference> thrown, CodeAttributeInfo body, int modifiers, Annotation[] annotations, ClassReference declaring, AttributeInfo[] attributes) {
         this.retType = retType;
         this.params = params.toArray(ClassReference[]::new);
         this.thrown = thrown.toArray(ClassReference[]::new);
@@ -49,7 +50,7 @@ public class RuntimeCallable implements ScriptedCallable, AttributeOwner {
     }
 
     @Override
-    public Chunk getChunk() {
+    public CodeAttributeInfo getBody() {
         return this.body;
     }
 
