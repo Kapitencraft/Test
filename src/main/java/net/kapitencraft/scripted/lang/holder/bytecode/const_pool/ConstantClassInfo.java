@@ -13,9 +13,9 @@ import java.util.function.Function;
 /**
  * @param target Utf8 Info
  */
-public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPoolEntry {
+public record ConstantClassInfo(String target) implements ConstantPoolEntry {
     public static ConstantClassInfo create(String classLoc) {
-        return new ConstantClassInfo(ConstantUtf8Info.create(classLoc));
+        return new ConstantClassInfo(classLoc);
     }
 
     public static ConstantClassInfo create(ScriptedClass reference) {
@@ -28,13 +28,13 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
 
     @Override
     public ConstantPoolEntry.Baked bake(ConstantPoolBuilder builder) {
-        return new Baked(builder.addEntry(target));
+        return new Baked(builder.addEntry(ConstantUtf8Info.create(target)));
     }
 
     @Override
     public void list(PrintStream out) {
         out.println("ConstantClassInfo");
-        out.println("\ttarget=" + target.value());
+        out.println("\ttarget=" + target);
     }
 
     public static void read(BytecodeReader reader, ConstantPoolReader cpReader) {
@@ -54,19 +54,19 @@ public record ConstantClassInfo(ConstantUtf8Info target) implements ConstantPool
 
         @Override
         public ConstantPoolEntry load(Function<Integer, ConstantPoolEntry> valuesGetter) {
-            return new ConstantClassInfo((ConstantUtf8Info) valuesGetter.apply(target));
+            return new ConstantClassInfo(((ConstantUtf8Info) valuesGetter.apply(target)).value());
         }
     }
 
     public ClassReference toReference() {
-        return VarTypeManager.readCFBinaryClassName(this.target.value());
+        return VarTypeManager.readCFBinaryClassName(this.target);
     }
 
     public ScriptedClass parse() {
-        return VarTypeManager.directFlatParse(this.target.value());
+        return VarTypeManager.directFlatParse(this.target);
     }
 
     public String getValue() {
-        return this.target.value();
+        return this.target;
     }
 }

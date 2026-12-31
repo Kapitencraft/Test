@@ -29,4 +29,14 @@ public class WithInfoInstruction extends CodeInstruction {
     public int length(int startIdx) {
         return 3;
     }
+
+    @Override
+    public String toString() {
+        return String.format("WithInfo: %s: %s#%s%s", code(), owner.absoluteName(), name, desc);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        return obj == this;
+    }
 }

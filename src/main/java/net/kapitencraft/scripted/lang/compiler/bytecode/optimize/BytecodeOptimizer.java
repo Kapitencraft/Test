@@ -3,22 +3,22 @@ package net.kapitencraft.scripted.lang.compiler.bytecode.optimize;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.Instruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.JumpInstruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.optimize.impl.*;
+import org.jetbrains.annotations.NotNull;
 
-import java.util.Iterator;
-import java.util.List;
+import java.util.*;
 
 public class BytecodeOptimizer {
     public static final BytecodeOptimizer INSTANCE = new BytecodeOptimizer();
 
+    //TODO stop updating local variables directly before
     private final List<Optimization> optimizations = List.of(
+            new MergeEqualInstructionOptimization(),
             //backtrack unused pure instructions before POP or POP2
             new MergeLocalInvokeOptimization(),
-            new JumpIfFalseAfterFalseOptimization(), //merge jump_if_false directly after false
-            new JumpReturnMergeOptimization(), //replace jump with return if jump points at return
             new JumpMergeOptimization(),
             new RemoveUnreachableOpcodesOptimization(), //remove unreachable opcodes caused by other optimizations
             new RemoveIgnoredResultInstructionsOptimization(),
-            new MergeEqualInstructionOptimization()
+            new InvertBranchAndMergeOptimization() //merge branching jump instructions followed by jump instruction
     );
 
     public void optimize(List<Instruction> instructions) {
@@ -59,8 +59,16 @@ public class BytecodeOptimizer {
         }
 
         @Override
-        public Iterator<Instruction> iterator() {
+        public @NotNull Iterator<Instruction> iterator() {
             return instructions.iterator();
+        }
+
+        public boolean isTargeted(int i) {
+            for (Instruction instruction : instructions) {
+                if (instruction instanceof JumpInstruction jumpInstruction && jumpInstruction.getTarget() == i)
+                    return true;
+            }
+            return false;
         }
     }
 }

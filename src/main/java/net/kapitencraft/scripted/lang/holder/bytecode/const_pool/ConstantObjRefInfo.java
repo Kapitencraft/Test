@@ -40,8 +40,8 @@ public class ConstantObjRefInfo implements ConstantPoolEntry {
     public void list(PrintStream out) {
         out.println("ConstantObjRefInfo");
         out.println("\tclass=" + clazz.getValue());
-        out.println("\tname=" + nameAndType.name().value());
-        out.println("\ttype=" + nameAndType.descriptor().value());
+        out.println("\tname=" + nameAndType.name());
+        out.println("\ttype=" + nameAndType.descriptor());
         out.println("\ttag=" + tag);
     }
 
@@ -51,7 +51,7 @@ public class ConstantObjRefInfo implements ConstantPoolEntry {
 
     public ScriptedCallable getMethod() {
         ScriptedClass scriptedClass = this.clazz.parse();
-        return scriptedClass.getMethod(this.nameAndType.descriptor().value());
+        return scriptedClass.getMethod(this.nameAndType.descriptor());
     }
 
     public record Baked(byte tag, int classIndex, int nameIndex) implements ConstantPoolEntry.Baked {

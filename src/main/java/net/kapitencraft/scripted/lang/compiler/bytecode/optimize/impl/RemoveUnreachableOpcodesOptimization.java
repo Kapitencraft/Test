@@ -43,7 +43,7 @@ public class RemoveUnreachableOpcodesOptimization implements Optimization {
                 }
 
                 if (instructions.getInstruction(i) instanceof CodeInstruction cI) {
-                    if (cI.code() == Opcode.RETURN || Opcode.isReturnArgOpcode(cI.code())) {
+                    if (Opcode.isAnyReturnOpcode(cI.code())) {
                         break;
                     }
                     if (cI instanceof JumpInstruction jI) {

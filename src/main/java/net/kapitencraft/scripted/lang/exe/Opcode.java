@@ -55,15 +55,15 @@ public enum Opcode {
     L_CMP,
     F_CMP_L, F_CMP_G,
     D_CMP_L, D_CMP_G,
-    IF_EQ, IF_NE, IF_LT, IF_GE, IF_GT, IF_LE,
-    IF_I_COMP_EQ(-2), IF_I_COMP_NE(-2), IF_I_COMP_LT(-2), IF_I_COMP_GE(-2), IF_I_COMP_GT(-2), IF_I_COMP_LE(-2),
-    IF_A_COMP_EQ(-2), IF_A_COMP_NE(-2),
+    IF_EQ(false), IF_NE(false), IF_LT(false), IF_GE(false), IF_GT(false), IF_LE(false),
+    IF_I_COMP_EQ(false, -2), IF_I_COMP_NE(false, -2), IF_I_COMP_LT(false, -2), IF_I_COMP_GE(false, -2), IF_I_COMP_GT(false, -2), IF_I_COMP_LE(false, -2),
+    IF_A_COMP_EQ(false, -2), IF_A_COMP_NE(false, -2),
     //control
-    GOTO(), JSR, RET,
-    TABLE_SWITCH, LOOKUP_SWITCH,
+    GOTO(false), JSR, RET,
+    TABLE_SWITCH(false), LOOKUP_SWITCH(false),
     I_RETURN, L_RETURN, F_RETURN, D_RETURN, A_RETURN, RETURN,
     //references
-    GET_STATIC(1), PUT_STATIC(false, -1),
+    GET_STATIC(false, 1), PUT_STATIC(false, -1),
     GET_FIELD, PUT_FIELD(false, -2),
     INVOKE_VIRTUAL(false, -1), INVOKE_SPECIAL(false, -1),
     INVOKE_STATIC(false, -1), INVOKE_INTERFACE(false, -1),
@@ -90,6 +90,10 @@ public enum Opcode {
     Opcode(boolean pure, int stackChange) {
         this.pure = pure;
         this.stackChange = stackChange;
+    }
+
+    Opcode(boolean pure) {
+        this(pure, 0);
     }
 
     Opcode(int stackChange) {

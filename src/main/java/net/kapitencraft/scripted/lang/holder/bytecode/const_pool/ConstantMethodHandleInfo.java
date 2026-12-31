@@ -30,7 +30,7 @@ public record ConstantMethodHandleInfo(byte kind, ConstantObjRefInfo obj) implem
 
     @Override
     public Object load() {
-        return new ScriptedMethodHandle(obj.getMethod(), obj.asMethodSignature(), kind);
+        return new ScriptedMethodHandle(obj.getMethod(), obj.nameAndType, kind);
     }
 
     public record Baked(byte kind, int objIndex) implements ConstantPoolEntry.Baked {

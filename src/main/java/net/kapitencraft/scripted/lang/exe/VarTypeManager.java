@@ -362,10 +362,7 @@ public class VarTypeManager {
             case "C" -> VarTypeManager.CHAR;
             case "V" -> VarTypeManager.VOID;
             case "[" -> directFlatParse(s.substring(1)).array();
-            default -> {
-                if (s.startsWith("L")) yield flatMap.get(s.substring(1, s.length() - 1));
-                throw new IllegalArgumentException("unknown type: '" + s + "'");
-            }
+            default -> flatMap.get(s);
         };
     }
     //endregion

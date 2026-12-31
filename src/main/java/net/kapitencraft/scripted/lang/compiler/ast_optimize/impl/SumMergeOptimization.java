@@ -1,5 +1,6 @@
 package net.kapitencraft.scripted.lang.compiler.ast_optimize.impl;
 
+import net.kapitencraft.scripted.lang.compiler.LiteralExprHelper;
 import net.kapitencraft.scripted.lang.compiler.ast_optimize.StmtASTOptimization;
 import net.kapitencraft.scripted.lang.exe.VarTypeManager;
 import net.kapitencraft.scripted.lang.holder.LiteralHolder;
@@ -9,6 +10,9 @@ import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.scripted.lang.holder.token.TokenType;
 
 public class SumMergeOptimization extends StmtASTOptimization {
+    private static final Token DIV_OPERATOR = new Token(TokenType.DIV, "/", LiteralHolder.EMPTY, -1, -1);
+    private static final Token ADD_OPERATOR = new Token(TokenType.ADD, "+", LiteralHolder.EMPTY, -1, -1);
+    private static final Token MUL_OPERATOR = new Token(TokenType.MUL, "*", LiteralHolder.EMPTY, -1, -1);
 
     //int sum = 0;
     //for (int i = 0; i <= n; i++) {
@@ -33,12 +37,7 @@ public class SumMergeOptimization extends StmtASTOptimization {
                 return super.visitForStmt(stmt);
         }
         if (stmt.init instanceof Stmt.VarDecl varDecl &&
-                varDecl.initializer instanceof Expr.Literal literal &&
-                literal.retType.is(VarTypeManager.INTEGER) &&
-                (
-                        ((int) literal.literal.literal().value()) == 0 ||
-                                ((int) literal.literal.literal().value()) == 1
-                )
+                LiteralExprHelper.isLiteralAndAnyIntValue(varDecl.initializer, 0, 1)
         ) {
             int iteratorVarIndex = varDecl.localId;
 
@@ -61,27 +60,15 @@ public class SumMergeOptimization extends StmtASTOptimization {
                                 sI.type == null && sI.ordinal == iteratorVarIndex
                         ) {
                             //sum += i
-                            Expr.Binary add1 = new Expr.Binary(); //(n + 1)
-                            add1.left = end; //TODO copy expressions in order to preserve identity
-                            add1.operator = new Token(TokenType.ADD, "+", LiteralHolder.EMPTY, -1, -1);
-                            add1.right = createNumber(1);
-                            add1.retType = VarTypeManager.INTEGER.reference();
-                            add1.executor = VarTypeManager.INTEGER.reference();
 
-                            Expr.Binary mul1 = new Expr.Binary(); //n *
-                            mul1.left = end;
-                            mul1.operator = new Token(TokenType.MUL, "*", LiteralHolder.EMPTY, -1, -1);
-                            mul1.right = add1;
-                            mul1.retType = VarTypeManager.INTEGER.reference();
-                            mul1.executor = VarTypeManager.INTEGER.reference();
+                            //(n + 1)
+                            Expr.Binary add1 = makeBinary(end, ADD_OPERATOR, createNumber(1));
 
-                            Expr.Binary div1 = new Expr.Binary(); //n * (n + 1) / 2
-                            div1.left = mul1;
-                            div1.operator = new Token(TokenType.DIV, "/", LiteralHolder.EMPTY, -1, -1);
-                            div1.right = createNumber(2);
-                            div1.retType = VarTypeManager.INTEGER.reference();
-                            div1.executor = VarTypeManager.INTEGER.reference();
-                            identifierAssign.value = div1;
+                            //n *
+                            Expr.Binary mul1 = makeBinary(end, MUL_OPERATOR, add1);
+
+                            //n * (n + 1) / 2
+                            identifierAssign.value = makeBinary(mul1, DIV_OPERATOR, createNumber(2));
                             return body; //updated the value with object references
                         }
                         if (identifierAssign.value instanceof Expr.Binary binary) {
@@ -89,59 +76,32 @@ public class SumMergeOptimization extends StmtASTOptimization {
                                     var.type == null && var.ordinal == iteratorVarIndex &&
                                     ((
                                             binary.operator.type() == TokenType.POW && //i ** 2
-                                                    binary.right instanceof Expr.Literal l && ((int) l.literal.literal().value()) == 2
+                                                    LiteralExprHelper.isLiteralAndIntValue(binary.right, 2)
                                     ) || (
                                             binary.operator.type() == TokenType.MUL && //i * i
                                                     binary.right instanceof Expr.SingleIdentifier var1 &&
                                                     var1.type == null && var1.ordinal == iteratorVarIndex
                                     ))
                             ) {
-                                Token add = new Token(TokenType.ADD, "+", LiteralHolder.EMPTY, -1, -1);
-                                Token mul = new Token(TokenType.MUL, "*", LiteralHolder.EMPTY, -1, -1);
                                 //sum = n * (n + 1) * (2n + 1) / 6
 
-                                Expr.Binary add1 = new Expr.Binary(); //(n + 1)
-                                add1.left = end; //TODO copy expressions in order to preserve identity
-                                add1.operator = add;
-                                add1.right = createNumber(1);
-                                add1.retType = VarTypeManager.INTEGER.reference();
-                                add1.executor = VarTypeManager.INTEGER.reference();
+                                //(n + 1) TODO copy expressions in order to preserve identity
+                                Expr.Binary add1 = makeBinary(end, ADD_OPERATOR, createNumber(1));
 
-                                Expr.Binary mul1 = new Expr.Binary(); //n * (n + 1)
-                                mul1.left = end;
-                                mul1.operator = mul;
-                                mul1.right = add1;
-                                mul1.retType = VarTypeManager.INTEGER.reference();
-                                mul1.executor = VarTypeManager.INTEGER.reference();
+                                //n * (n + 1)
+                                Expr.Binary mul1 = makeBinary(end, MUL_OPERATOR, add1);
 
-                                Expr.Binary mul3 = new Expr.Binary(); // 2n
-                                mul3.left = createNumber(2);
-                                mul3.operator = mul;
-                                mul3.right = end;
-                                mul3.retType = VarTypeManager.INTEGER.reference();
-                                mul3.executor = VarTypeManager.INTEGER.reference();
+                                // 2n
+                                Expr.Binary mul3 = makeBinary(createNumber(2), MUL_OPERATOR, end);
 
-                                Expr.Binary add2 = new Expr.Binary(); // 2n + 1
-                                add2.left = mul3;
-                                add2.operator = add;
-                                add2.right = createNumber(1);
-                                add2.retType = VarTypeManager.INTEGER.reference();
-                                add2.executor = VarTypeManager.INTEGER.reference();
+                                // 2n + 1
+                                Expr.Binary add2 = makeBinary(mul3, ADD_OPERATOR, createNumber(1));
 
-                                Expr.Binary mul2 = new Expr.Binary(); //n * (n + 1) * (2n + 1)
-                                mul2.left = mul1;
-                                mul2.operator = mul;
-                                mul2.right = add2;
-                                mul2.retType = VarTypeManager.INTEGER.reference();
-                                mul2.executor = VarTypeManager.INTEGER.reference();
+                                //n * (n + 1) * (2n + 1)
+                                Expr.Binary mul2 = makeBinary(mul1, MUL_OPERATOR, add2);
 
-                                Expr.Binary div1 = new Expr.Binary(); //n * (n + 1) * (2n + 1) / 6
-                                div1.left = mul2;
-                                div1.operator = new Token(TokenType.DIV, "/", LiteralHolder.EMPTY, -1, -1);
-                                div1.right = createNumber(6);
-                                div1.retType = VarTypeManager.INTEGER.reference();
-                                div1.executor = VarTypeManager.INTEGER.reference();
-                                identifierAssign.value = div1;
+                                //n * (n + 1) * (2n + 1) / 6
+                                identifierAssign.value = makeBinary(mul2, DIV_OPERATOR, createNumber(6));
                                 return body;
                             }
                         }
@@ -150,5 +110,15 @@ public class SumMergeOptimization extends StmtASTOptimization {
             }
         }
         return super.visitForStmt(stmt);
+    }
+
+    private Expr.Binary makeBinary(Expr left, Token operator, Expr right) {
+        Expr.Binary div1 = new Expr.Binary();
+        div1.left = left;
+        div1.operator = operator;
+        div1.right = right;
+        div1.retType = VarTypeManager.INTEGER.reference();
+        div1.executor = VarTypeManager.INTEGER.reference();
+        return div1;
     }
 }

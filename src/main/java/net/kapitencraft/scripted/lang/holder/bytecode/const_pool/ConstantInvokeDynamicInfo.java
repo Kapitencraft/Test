@@ -30,8 +30,8 @@ public class ConstantInvokeDynamicInfo implements ConstantPoolEntry {
     @Override
     public void list(PrintStream out) {
         out.println("ConstantInvokeDynamicInfo");
-        out.println("\tname=" + nameAndTypeInfo.name().value());
-        out.println("\ttype=" + nameAndTypeInfo.descriptor().value());
+        out.println("\tname=" + nameAndTypeInfo.name());
+        out.println("\ttype=" + nameAndTypeInfo.descriptor());
         out.println("\tinfo=" + methodHandleInfoIdx);
         out.println("\tcaptureCount=" + captureCount);
     }

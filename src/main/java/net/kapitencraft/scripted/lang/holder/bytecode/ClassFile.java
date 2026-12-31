@@ -168,8 +168,8 @@ public class ClassFile {
         String value = thisClass.getValue();
 
         int pckNameSplit = value.lastIndexOf('/');
-        String pck = value.substring(1, pckNameSplit).replace("/", ".");
-        String name = value.substring(pckNameSplit + 1, value.length() - 1);
+        String pck = value.substring(0, pckNameSplit).replace("/", ".");
+        String name = value.substring(pckNameSplit + 1);
         return new RuntimeClass(
                 cpReader.build(),
                 bakedMethods,

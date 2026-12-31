@@ -300,14 +300,14 @@ public class Disassembler {
     private static int fieldOp(Opcode opcode, byte[] code, int offset, RuntimeClass owner) {
         int id = read2b(code, offset + 1);
         ConstantObjRefInfo constant = owner.getConstant(id);
-        System.out.printf("%-16s %4d '%s'\n", opcode, id, constant.nameAndType.name().value());
+        System.out.printf("%-16s %4d '%s'\n", opcode, id, constant.nameAndType.name());
         return offset + 3;
     }
 
     private static int staticFieldOp(Opcode opcode, byte[] code, int offset, RuntimeClass owner) {
         int id = read2b(code, offset + 1);
         ConstantObjRefInfo constant = owner.getConstant(id);
-        System.out.printf("%-16s %4d '%s': '%s'\n", opcode, id, constant.clazz.getValue(), constant.nameAndType.name().value());
+        System.out.printf("%-16s %4d '%s': '%s'\n", opcode, id, constant.clazz.getValue(), constant.nameAndType.name());
         return offset + 3;
     }
 

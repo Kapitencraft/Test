@@ -2,6 +2,8 @@ package net.kapitencraft.scripted.lang.compiler.bytecode;
 
 import com.google.gson.JsonArray;
 import net.kapitencraft.scripted.lang.compiler.AssignmentHelper;
+import net.kapitencraft.scripted.lang.compiler.CompareHelper;
+import net.kapitencraft.scripted.lang.compiler.LiteralExprHelper;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.*;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.DoubleConstantInstruction;
 import net.kapitencraft.scripted.lang.compiler.bytecode.instruction.constant.FloatConstantInstruction;
@@ -17,8 +19,8 @@ import net.kapitencraft.scripted.lang.holder.ast.SwitchKey;
 import net.kapitencraft.scripted.lang.holder.bytecode.Chunk;
 import net.kapitencraft.scripted.lang.holder.bytecode.annotation.Annotation;
 import net.kapitencraft.scripted.lang.holder.bytecode.const_pool.ConstantStringInfo;
-import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.class_ref.ArrayClassReference;
+import net.kapitencraft.scripted.lang.holder.class_ref.ClassReference;
 import net.kapitencraft.scripted.lang.holder.token.Token;
 import net.kapitencraft.scripted.lang.holder.token.TokenType;
 import net.kapitencraft.scripted.lang.oop.clazz.ScriptedClass;
@@ -166,21 +168,34 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         boolean hadRetain = retainExprResult;
         retainExprResult = true;
         TokenType type = expr.operator.type();
-        //if (expr.left() instanceof Expr.Literal(Token leftLiteral) && expr.right() instanceof Expr.Literal(Token rightLiteral)) {
-        //    ClassReference reference = expr.returnType();
-        //    Object leftValue = leftLiteral.literal().value();
-        //    Object rightValue = rightLiteral.literal().value();
-        //    switch (type) {
-        //        case EQUAL, NEQUAL -> {
-        //            if (leftValue.equals(rightValue) && type == TokenType.EQUAL) {
-        //                byteCodeBuilder.addSimple(Opcode.TRUE);
-        //            } else
-        //                byteCodeBuilder.addSimple(Opcode.FALSE);
-        //        }
-        //        case LEQUAL -> {
-        //        }
-        //    }
-        //}
+        if (expr.left instanceof Expr.Literal leftLiteralExpr && expr.right instanceof Expr.Literal rightLiteralExpr) {
+            Object leftValue = leftLiteralExpr.literal.literal().value();
+            Object rightValue = rightLiteralExpr.literal.literal().value();
+            switch (type) {
+                case EQUAL, NEQUAL -> {
+                    if (leftValue.equals(rightValue) ^ type == TokenType.EQUAL) {
+                        byteCodeBuilder.addSimple(Opcode.I_0);
+                    } else {
+                        byteCodeBuilder.addSimple(Opcode.I_1);
+                    }
+                    return null;
+                }
+            }
+        }
+        if (expr.retType().is(VarTypeManager.BOOLEAN) && expr.executor.is(VarTypeManager.INTEGER)) {
+            if (LiteralExprHelper.isLiteralAndIntValue(expr.left, 0)) {
+                cache(expr.right);
+                int original = byteCodeBuilder.addConditionalGoto(CompareHelper.invert(CompareHelper.getIntCompare0Opcode(expr.operator.type())));
+                completeCompare(original);
+                return null;
+            } else if (LiteralExprHelper.isLiteralAndIntValue(expr.right, 0)) {
+                cache(expr.left);
+                int original = byteCodeBuilder.addConditionalGoto(CompareHelper.getIntCompare0Opcode(expr.operator.type()));
+                completeCompare(original);
+                return null;
+            }
+            //comparator
+        }
         if (expr.retType().is(VarTypeManager.INTEGER)) {
             if (type == TokenType.MUL && expr.right instanceof Expr.Literal litExpr) {
                 int val = ((int) litExpr.literal.literal().value());
@@ -282,11 +297,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         } else {
             original = byteCodeBuilder.addConditionalGoto(Opcode.IF_A_COMP_EQ);
         }
-        byteCodeBuilder.addIntConstant(0);
-        int branch = byteCodeBuilder.addJump();
-        byteCodeBuilder.patchJumpToCurrent(original);
-        byteCodeBuilder.addIntConstant(1);
-        byteCodeBuilder.patchJumpToCurrent(branch);
+        completeCompare(original);
     }
 
     private void compareNequal(ClassReference dataType) {
@@ -302,11 +313,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         } else {
             original = byteCodeBuilder.addConditionalGoto(Opcode.IF_A_COMP_NE);
         }
-        byteCodeBuilder.addIntConstant(0);
-        int branch = byteCodeBuilder.addJump();
-        byteCodeBuilder.patchJumpToCurrent(original);
-        byteCodeBuilder.addIntConstant(1);
-        byteCodeBuilder.patchJumpToCurrent(branch);
+        completeCompare(original);
     }
 
     private void compareLequal(ClassReference dataType) {
@@ -323,11 +330,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             //TODO add overloads
             throw new IllegalArgumentException("reference variable can not be used for lequal operations");
         }
-        byteCodeBuilder.addIntConstant(0);
-        int branch = byteCodeBuilder.addJump();
-        byteCodeBuilder.patchJumpToCurrent(original);
-        byteCodeBuilder.addIntConstant(1);
-        byteCodeBuilder.patchJumpToCurrent(branch);
+        completeCompare(original);
     }
 
     private void compareGequal(ClassReference dataType) {
@@ -344,11 +347,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             //TODO add overloads
             throw new IllegalArgumentException("reference variable can not be used for gequal operations");
         }
-        byteCodeBuilder.addIntConstant(0);
-        int branch = byteCodeBuilder.addJump();
-        byteCodeBuilder.patchJumpToCurrent(original);
-        byteCodeBuilder.addIntConstant(1);
-        byteCodeBuilder.patchJumpToCurrent(branch);
+        completeCompare(original);
     }
 
     private void compareLesser(ClassReference dataType) {
@@ -365,11 +364,7 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             //TODO add overloads
             throw new IllegalArgumentException("reference variable can not be used for lequal operations");
         }
-        byteCodeBuilder.addIntConstant(0);
-        int branch = byteCodeBuilder.addJump();
-        byteCodeBuilder.patchJumpToCurrent(original);
-        byteCodeBuilder.addIntConstant(1);
-        byteCodeBuilder.patchJumpToCurrent(branch);
+        completeCompare(original);
     }
 
     private void compareGreater(ClassReference dataType) {
@@ -386,6 +381,10 @@ public class CacheBuilder implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
             //TODO add overloads
             throw new IllegalArgumentException("reference variable can not be used for lequal operations");
         }
+        completeCompare(original);
+    }
+
+    private void completeCompare(int original) {
         byteCodeBuilder.addIntConstant(0);
         int branch = byteCodeBuilder.addJump();
         byteCodeBuilder.patchJumpToCurrent(original);
